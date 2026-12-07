@@ -1,0 +1,43 @@
+{
+    "stack": "splicewire-client-go",
+    "contract": 1,
+    "counts": {
+        "services": 24,
+        "requests": 96,
+        "methods": 101,
+        "types": 87,
+        "enums": 14,
+        "refusals": 1,
+        "untypedFields": 93,
+        "droppedParameters": 7
+    },
+    "files": [
+        "api/assessments_service.go",
+        "api/auth_service.go",
+        "api/client.go",
+        "api/compositions_service.go",
+        "api/context_scopes_service.go",
+        "api/determination_service.go",
+        "api/embeddings_service.go",
+        "api/entity_governance_rules_service.go",
+        "api/enums.go",
+        "api/evidence_service.go",
+        "api/extensions_service.go",
+        "api/fragments_service.go",
+        "api/grounding_service.go",
+        "api/guest_tokens_service.go",
+        "api/intake_service.go",
+        "api/media_service.go",
+        "api/models_service.go",
+        "api/obligations_service.go",
+        "api/registrations_service.go",
+        "api/satellite_invocables_service.go",
+        "api/schemas_service.go",
+        "api/section_revisions_service.go",
+        "api/studio_service.go",
+        "api/tags_service.go",
+        "api/tenant_broker_service.go",
+        "api/thread_service.go",
+        "api/types.go"
+    ]
+}

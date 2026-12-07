@@ -10,9 +10,8 @@ The module has two halves:
   `splicewire/laravel-connector`. It holds one service per domain, with its inputs, types, enums
   and refusals.
 
-The generated half is not in this repository yet. Until it lands, a caller builds each request by
-hand, as below. The root package, `splicewire`, holds the client's options and nothing else; its
-`New`, which returns the generated client, arrives with the generated half.
+The root package, `splicewire`, builds the client and names its options. `MANIFEST.json` lists the
+generated files and says which version of the contract they were written to.
 
 Both halves follow one set of rules, the client contract in `splicewire/laravel-beam`:
 `docs/go-and-rust-client-contract.md`. The Rust client, `splicewire/rust-connector`, follows the
@@ -20,33 +19,29 @@ same contract.
 
 ## Use
 
+Each domain of the API is a service on the client. A method takes a context, the path arguments
+in order, then one input value when the operation has a body or query arguments:
+
 ```go
 import (
 	"context"
 	"fmt"
 
+	splicewire "github.com/splicewire/go-connector"
+	"github.com/splicewire/go-connector/api"
 	"github.com/splicewire/go-connector/runtime"
 )
 
-type Tag struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-}
-
 func tags(ctx context.Context, token string) error {
-	client, err := runtime.New("https://api.example.test", runtime.WithToken(token))
+	client, err := splicewire.New("https://api.example.test", splicewire.WithToken(token))
 	if err != nil {
 		return err
 	}
 
-	request := runtime.NewRequest(runtime.MethodGet, "/beam/taxonomy/tags")
-	runtime.Query(request, "page", 2)
-
-	response, err := client.Do(ctx, request)
-	if err != nil {
-		return err
-	}
-	tags, err := runtime.DataList[Tag](response)
+	tags, err := client.Tags.ListTag(ctx, api.TagsListTagInput{
+		PerPage: runtime.Ptr[int64](50),
+		Filter:  map[string]string{"name": "First"},
+	})
 	if err != nil {
 		return err
 	}
@@ -57,34 +52,57 @@ func tags(ctx context.Context, token string) error {
 }
 ```
 
+An optional argument is a pointer, a list or a map, and `runtime.Ptr` makes the pointer. Left
+`nil`, a query argument is not sent, or is sent as the default the API documents; a member of a
+JSON body is sent as `null`, or as that default. A required list or map left `nil` is sent empty.
+
+Every request also has a function that returns it unsent, so a caller can read a request before
+sending it. `Client.Do` sends one and gives back the response as it came. A request the generated
+half does not cover is built by hand and sent the same way:
+
+```go
+request := api.TagsListTagRequest(api.TagsListTagInput{Page: runtime.Ptr[int64](2)})
+fmt.Println(request.Method(), request.Path(), request.Query())
+
+response, err := client.Do(ctx, request)
+if err != nil {
+	return err
+}
+fmt.Println(response.Status, response.Text())
+
+request = runtime.NewRequest(runtime.MethodGet, "/beam/taxonomy/tags")
+runtime.Query(request, "page", 3)
+_, err = client.Do(ctx, request)
+```
+
 A guest client talks to one tenant's host with a guest token and never sends a bearer token:
 
 ```go
-client, err := runtime.NewGuest("https://acme.example.test", guestToken)
+client, err := splicewire.NewGuest("https://acme.example.test", guestToken)
 ```
 
-Every failure is one type, `*runtime.Error`, of five kinds. A refusal the request declares arrives
-decoded:
+Every failure is one type, `*runtime.Error`, of five kinds. A refusal the operation declares
+arrives decoded, as the record the API names for it:
 
 ```go
-request := runtime.NewRequest(runtime.MethodPost, "/beam/taxonomy/tags")
-request.Member("name", "First")
-request.Refusal(runtime.RefusalOf[Conflict](409, "code"))
-
-_, err := client.Do(ctx, request)
+_, err := client.Compositions.Augmentation(ctx, id, api.CompositionsAugmentationCompositionInput{})
 
 var failure *runtime.Error
-var conflict *Conflict
+var refused *api.AugmentationErrorDataCfe0392f
 switch {
-case errors.As(err, &conflict):
-	fmt.Println("refused:", conflict.Code)
+case errors.As(err, &refused):
+	fmt.Println("refused:", refused.Code, refused.Detail)
 case errors.As(err, &failure):
 	fmt.Println(failure.Kind, failure.Status(), failure.Response.Text())
 }
 ```
 
-`errors.As` reaches a refusal whose type is an error itself, as every generated one is.
-`runtime.AsRefusal[Conflict](err)` reaches one that is not.
+`errors.As` reaches a generated refusal because each one is an error itself. For a request built
+by hand, `request.Refusal(runtime.RefusalOf[T](status, members...))` declares one, and
+`runtime.AsRefusal[T](err)` reaches a `T` that is not an error.
+
+`runtime.New` and `runtime.NewGuest` build the hand-written client alone, for a caller that sends
+only requests it builds itself.
 
 ## What a caller can rely on
 
@@ -99,11 +117,11 @@ case errors.As(err, &failure):
   wrong with a client or an argument before anything is sent. An error's text never holds a token
   or a response body.
 - **Timeouts.** A request may take 180 seconds, with 10 seconds to connect. Change the first with
-  `runtime.WithTimeout(d)`; a limit of nothing is refused. Every call takes a `context.Context`,
+  `splicewire.WithTimeout(d)`; a limit of nothing is refused. Every call takes a `context.Context`,
   and cancelling it ends the request. The client puts its limit on each request through that
   context, so a request that outlives the limit and one whose context ran out of time fail the
   same way, on every Go version.
-- **Your own HTTP client.** `runtime.WithHTTPClient(doer)` sends through anything with
+- **Your own HTTP client.** `splicewire.WithHTTPClient(doer)` sends through anything with
   `Do(*http.Request) (*http.Response, error)`, which `*http.Client` has. It keeps its own limits
   and gets none from this module; with `WithTimeout` as well, that limit is put on each request.
 - **No redirect is followed** by the client this module builds. A 3xx comes back as an API error
@@ -111,8 +129,8 @@ case errors.As(err, &failure):
   the redirect names, and would send a `POST` again as a `GET`. A client you pass with
   `WithHTTPClient` keeps its own behaviour.
 - **TLS** is verified by the client this module builds, and no setting turns that off.
-- **The token is not printed.** A `*runtime.Client` formatted with any `fmt` verb shows its base
-  URL and the kind of token it has, never the token.
+- **The token is not printed.** A client formatted with any `fmt` verb never shows its token. A
+  `*runtime.Client` shows its base URL and the kind of token it has.
 - **One client for many goroutines.** A client is safe for concurrent use. A request is built by
   one goroutine; once built, it can be sent any number of times.
 
@@ -125,10 +143,10 @@ nothing queued it answers `200` and `{}`.
 recorder := runtime.NewRecorder()
 recorder.Answer(runtime.JSONResponse(200, map[string]any{"data": []any{}}))
 
-client, err := runtime.New(
+client, err := splicewire.New(
 	"https://api.example.test",
-	runtime.WithToken("test-token"),
-	runtime.WithHTTPClient(recorder),
+	splicewire.WithToken("test-token"),
+	splicewire.WithHTTPClient(recorder),
 )
 // …call the code under test with client…
 
@@ -136,8 +154,9 @@ sent, _ := recorder.Last()
 // sent.Method(), sent.URL(), sent.Header("Authorization"), sent.Body
 ```
 
-`runtime/example_test.go` holds the examples of this file as programs that send through a
-`Recorder`, and `go test` runs them.
+`example_test.go` holds the examples of this file as programs that send through a `Recorder`, and
+`runtime/example_test.go` holds the same for a client built from the runtime alone. `go test` runs
+both.
 
 ## Prove a change
 
@@ -158,6 +177,10 @@ or the recorder.
 
 The tests use no network. Most send through a `Recorder`. The ones in `runtime/loopback_test.go`
 send the default client's bytes to a listener on `127.0.0.1` and read them back.
+
+A change to `api/` is a change to its emitter, which has its own proof in
+`splicewire/laravel-beam`: `composer polyglot:go-client -- <this directory>` writes the client for
+three APIs into copies of this module and runs the four checks on each, on both Go versions.
 
 ## Requirements
 
