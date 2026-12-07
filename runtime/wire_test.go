@@ -12,6 +12,20 @@ type fragmentKind string
 
 type priority int64
 
+// marked writes its own JSON through [runtime.Encode], as a generated record with a list does.
+type marked struct {
+	Note string   `json:"note"`
+	Tags []string `json:"tags"`
+}
+
+func (m marked) MarshalJSON() ([]byte, error) {
+	type record marked
+	if m.Tags == nil {
+		m.Tags = []string{}
+	}
+	return runtime.Encode(record(m))
+}
+
 func TestTheURLIsTheBaseURLThenThePath(t *testing.T) {
 	client, recorder := bearer(t)
 	request := runtime.NewRequest(runtime.MethodGet, "api/fragments")
@@ -235,6 +249,20 @@ func TestAnArgumentBecomesAJSONMember(t *testing.T) {
 	noError(t, request.Err())
 	equal(t, string(request.Body()),
 		`{"anything":{"deep":[1,"two",null]},"at":{"line":4,"label":"<a & b>"},"kind":"note","priority":2}`)
+}
+
+func TestAValueIsEncodedAsABodyHoldsIt(t *testing.T) {
+	written, err := runtime.Encode(map[string]any{"note": "<a href=\"x\">&</a>", "tags": []string{}})
+	noError(t, err)
+	equal(t, string(written), `{"note":"<a href=\"x\">&</a>","tags":[]}`)
+
+	// A record that writes its own JSON is the same bytes inside a body as on its own.
+	request := runtime.NewRequest(runtime.MethodPost, "/api/fragments").Member("first", marked{Note: "<b>&"})
+	noError(t, request.Err())
+	equal(t, string(request.Body()), `{"first":{"note":"<b>&","tags":[]}}`)
+
+	_, err = runtime.Encode(math.Inf(1))
+	misconfigured(t, err, "could not be written as JSON")
 }
 
 func TestAnArgumentThatIsNotJSONIsAConfigurationError(t *testing.T) {

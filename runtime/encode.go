@@ -70,6 +70,12 @@ func BindRequired[T comparable](name string, field, value T) error {
 	return nil
 }
 
+// Ptr is a pointer to a copy of a value. An optional argument is a pointer, and Go before 1.26 has
+// no expression for a pointer to a constant: Limit: runtime.Ptr[int64](10).
+func Ptr[T any](value T) *T {
+	return &value
+}
+
 // percentEncode encodes every byte but the unreserved characters of RFC 3986.
 func percentEncode(value string) string {
 	const hex = "0123456789ABCDEF"
@@ -88,6 +94,15 @@ func percentEncode(value string) string {
 		}
 	}
 	return encoded.String()
+}
+
+// Encode is a value as the JSON text a body holds: the characters <, > and & are written as they
+// are, where [json.Marshal] would write an escape for each.
+//
+// A generated record that writes its own JSON calls it, so a record inside a body is the same
+// bytes as any other member. [Decode] reads what it writes.
+func Encode(value any) ([]byte, error) {
+	return toJSON(value)
 }
 
 // toJSON is an argument as JSON text, for a body.

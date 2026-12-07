@@ -207,6 +207,20 @@ func TestABoundArgumentTakesTheBoundValue(t *testing.T) {
 	noError(t, runtime.BindRequired("position", int64(3), int64(3)))
 }
 
+func TestAnOptionalArgumentIsGivenAsAPointerToACopy(t *testing.T) {
+	limit := int64(10)
+	given := runtime.Ptr(limit)
+	limit = 11
+
+	equal(t, *given, int64(10))
+	equal(t, *runtime.Ptr[int64](10), int64(10))
+	equal(t, *runtime.Ptr("note"), "note")
+
+	request := runtime.NewRequest(runtime.MethodGet, "/api/fragments")
+	runtime.QueryOpt(request, "limit", runtime.Ptr[int64](10))
+	same(t, request.Query(), []runtime.Pair{{Name: "limit", Value: "10"}})
+}
+
 func TestABoundArgumentSetToAnotherValueIsAConfigurationError(t *testing.T) {
 	other := ptr("task")
 	misconfigured(t, runtime.Bind("kind", &other, "note"), "kind is fixed by this method and was set to another value")
