@@ -12,6 +12,7 @@ Read that contract before changing how a request is built, sent or read:
 | `runtime/`, `splicewire.go`, `splicewire_test.go`, `go.mod` | Written by hand. Edit here. |
 | `conformance/replay_test.go` | Written by hand. Edit here. |
 | `example_test.go`, `examples/` | Written by hand, against the generated services. See below. |
+| `laravelgo/` | Written by hand, a module of its own. See "The Laravel Go package". |
 | `api/`, `conformance/table_test.go`, `MANIFEST.json` | Generated. Never edit by hand. |
 | `conformance/cases/` | Recorded from the PHP client. Never edit by hand. |
 
@@ -45,7 +46,8 @@ compiling: change `example_test.go` and the README's examples together, and keep
 
 ## Rules of this runtime
 
-- **The standard library only.** `go.mod` has no `require` line and never gains one.
+- **The standard library only.** `go.mod` has no `require` line and never gains one. What needs
+  another module is a module of its own, as `laravelgo/` is.
 - **The floor is Go 1.22**, the `go` line of `go.mod`. A feature of a later Go fails the build on
   1.22, so run the tests there too before a commit that uses something new:
   `GOTOOLCHAIN=go1.22.12 go test ./...` fetches that toolchain once. Do not lean on how a later
@@ -113,6 +115,47 @@ token nor a response body; keep it that way.
 Each rule of the contract has a test named for the rule; a new rule gets one. `example_test.go`
 and `runtime/example_test.go` hold the README's examples as programs `go test` runs: change an
 example and the README together.
+
+## The Laravel Go package
+
+`laravelgo/` installs the client in a Laravel Go application and sends through the application's
+HTTP client, so that `httpclienttest` answers the client's requests in a test. It is a module of
+its own (`laravelgo/go.mod`: Go 1.27, requiring `go.laravel.com`) so that the root module keeps
+its floor and its empty `require`. Nothing in the root module imports it.
+
+- **The pin is `go.laravel.com v0.2.0`.** Laravel Go is a beta. Moving the pin is a change the
+  module's tests prove. The version is named in `go.mod`, in the package comment of
+  `laravelgo.go` and in `laravelgo/README.md`: change the three together.
+- **The `replace` line names the root module** (`=> ../`), so the package is always built with
+  the client beside it. It goes when the root module has a tagged version to require. That is
+  publishing, and it is not done from here.
+- **The transport keeps three rules of the client the runtime builds** where Laravel's client
+  would do otherwise: no redirect is followed, a request is sent once, and a response with any
+  status comes back as a response. The limit is the package's setting, in place of Laravel's 30
+  seconds. Each has a test. Everything else the application set on its HTTP client applies, and
+  that is intended.
+- **Its tests name services** of the API committed here (`Tags`, `Thread`, `Fragments`,
+  `Compositions`), as `example_test.go` does. When a regenerated `api/` renames or drops one they
+  call, change the tests.
+- **Its tests reach no network.** A request goes to Laravel's fake or to a listener on
+  `127.0.0.1`. The host names are made up and end in `.test`. No test may really send to one: on
+  a machine that runs Herd a `.test` name is the local web server.
+
+Prove a change there, or a change to what it uses from the root module (`splicewire.New`,
+`NewGuest`, `WithHTTPClient`, `WithToken`, `runtime.Doer`, `runtime.DefaultTimeout`), on Go 1.27
+or later:
+
+```bash
+cd laravelgo
+export GOTOOLCHAIN=local
+go build ./...
+go vet ./...
+test -z "$(gofmt -l .)"
+go test -race ./...
+```
+
+The four commands of the root module do not reach it, because `./...` stops at a directory with a
+`go.mod` of its own. `gofmt -l .` from the root is the exception and does list its files.
 
 ## Vendored family-package conventions
 
