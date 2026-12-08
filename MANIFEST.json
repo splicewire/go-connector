@@ -38,6 +38,7 @@
         "api/tags_service.go",
         "api/tenant_broker_service.go",
         "api/thread_service.go",
-        "api/types.go"
+        "api/types.go",
+        "conformance/table_test.go"
     ]
 }

@@ -13,6 +13,10 @@ The module has two halves:
 The root package, `splicewire`, builds the client and names its options. `MANIFEST.json` lists the
 generated files and says which version of the contract they were written to.
 
+`conformance/cases/` holds the requests the PHP client, `splicewire/laravel-connector`'s generated
+half, puts on the wire: for each method, the arguments of a few calls and the request each one
+sent. The test in `conformance/` makes the same calls with this module and compares.
+
 Both halves follow one set of rules, the client contract in `splicewire/laravel-beam`:
 `docs/go-and-rust-client-contract.md`. The Rust client, `splicewire/rust-connector`, follows the
 same contract.
@@ -178,9 +182,14 @@ or the recorder.
 The tests use no network. Most send through a `Recorder`. The ones in `runtime/loopback_test.go`
 send the default client's bytes to a listener on `127.0.0.1` and read them back.
 
+`go test ./conformance/` runs the wire replay alone: one subtest for each domain and, under it,
+one for each case, each failing with what differs from the request the PHP client sent. Add `-v`
+to see every case by name.
+
 A change to `api/` is a change to its emitter, which has its own proof in
 `splicewire/laravel-beam`: `composer polyglot:go-client -- <this directory>` writes the client for
-three APIs into copies of this module and runs the four checks on each, on both Go versions.
+three APIs into copies of this module, runs the four checks on each, on both Go versions, and
+replays the corpus of each API that has one.
 
 ## Requirements
 
