@@ -3,8 +3,11 @@ package laravelgo_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -361,7 +364,7 @@ func TestARouteOfTheApplicationUsesTheClient(t *testing.T) {
 func TestAConfigureFunctionChangesTheSettings(t *testing.T) {
 	changed := options(func(cfg *laravelgo.Config) {
 		cfg.BaseURL = "https://tenant.splicewire.test"
-		cfg.Token = ""
+		cfg.SetToken("")
 	})
 	app := laraveltest.New(t, changed, settings()...)
 	fake := httpclienttest.New(app).
@@ -484,8 +487,8 @@ func TestARequestReachesAListenerThroughLaravelsHTTPClient(t *testing.T) {
 		t.Errorf("the listener received Authorization %q and Accept %q",
 			got.header.Get("Authorization"), got.header.Get("Accept"))
 	}
-	if userAgent := got.header.Get("User-Agent"); !strings.HasPrefix(userAgent, "Laravel-Go/") {
-		t.Errorf("User-Agent %q, want the application's own", userAgent)
+	if named := got.header.Values("User-Agent"); len(named) != 1 || named[0] != runtime.UserAgent {
+		t.Errorf("User-Agent %q, want the client's name alone: %s", named, runtime.UserAgent)
 	}
 }
 
@@ -543,5 +546,136 @@ func TestTheApplicationRefusesToStartWithALimitOfNothing(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "SPLICEWIRE_HTTP_TIMEOUT must be longer than nothing") {
 		t.Errorf("got %v, want the error that names SPLICEWIRE_HTTP_TIMEOUT", err)
+	}
+}
+
+// The settings reach the application's own code, in the function it gives New. Nothing it does
+// with them there may print the token.
+func TestTheSettingsDoNotPrintTheirToken(t *testing.T) {
+	var seen laravelgo.Config
+	app := laraveltest.New(t, options(func(cfg *laravelgo.Config) { seen = *cfg }), settings()...)
+	_ = app
+
+	if !seen.HasToken() {
+		t.Fatal("the settings hold no token, so this test would prove nothing")
+	}
+	type holder struct {
+		name string
+		cfg  laravelgo.Config
+		at   *laravelgo.Config
+	}
+	held := holder{name: "held", cfg: seen, at: &seen}
+	printed := []string{}
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x"} {
+		for _, value := range []any{seen, &seen, held, &held, []laravelgo.Config{seen}, map[string]any{"cfg": seen}} {
+			printed = append(printed, fmt.Sprintf(verb, value))
+		}
+	}
+	for _, value := range []any{seen, &seen, map[string]any{"cfg": seen}} {
+		document, err := json.Marshal(value)
+		if err != nil {
+			t.Fatalf("Marshal: %v", err)
+		}
+		printed = append(printed, string(document))
+	}
+	var text, document bytes.Buffer
+	slog.New(slog.NewTextHandler(&text, nil)).Info("settings", "cfg", seen, "at", &seen, "held", held)
+	slog.New(slog.NewJSONHandler(&document, nil)).Info("settings", "cfg", seen, "at", &seen, "held", held)
+	printed = append(printed, text.String(), document.String())
+
+	for _, line := range printed {
+		for _, secret := range []string{token, fmt.Sprintf("%x", token), fmt.Sprintf("%X", token)} {
+			if strings.Contains(line, secret) {
+				t.Fatalf("the settings print the token: %s", line)
+			}
+		}
+	}
+	want := "splicewire settings for https://api.splicewire.test (bearer token, 3m0s a request)"
+	if seen.String() != want {
+		t.Errorf("String() is %q, want %q", seen.String(), want)
+	}
+
+	seen.SetToken("")
+	if seen.HasToken() {
+		t.Error("an empty token is still a token")
+	}
+	want = "splicewire settings for https://api.splicewire.test (no token, 3m0s a request)"
+	if seen.String() != want {
+		t.Errorf("String() is %q, want %q", seen.String(), want)
+	}
+}
+
+func TestAConfigureFunctionSetsTheToken(t *testing.T) {
+	changed := options(func(cfg *laravelgo.Config) { cfg.SetToken("another-made-up-token") })
+	app := laraveltest.New(t, changed, settings()...)
+	fake := httpclienttest.New(app).
+		Respond("api.splicewire.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
+		PreventStrayRequests()
+
+	if _, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
+		t.Fatalf("ListTag: %v", err)
+	}
+
+	if authorization := only(t, fake).Header.Get("Authorization"); authorization != "Bearer another-made-up-token" {
+		t.Error("the request does not carry the token the function set")
+	}
+}
+
+// Laravel's HTTP client names itself on a request that names no one. The client's request names
+// the client, so that is the one name the fake, and the API, see.
+func TestARequestThroughTheFakeCarriesTheClientsName(t *testing.T) {
+	app := newApp(t)
+	fake := httpclienttest.New(app).
+		Respond("api.splicewire.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
+		PreventStrayRequests()
+
+	if _, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
+		t.Fatalf("ListTag: %v", err)
+	}
+
+	if named := only(t, fake).Header.Values("User-Agent"); len(named) != 1 || named[0] != runtime.UserAgent {
+		t.Errorf("User-Agent %q, want the client's name alone: %s", named, runtime.UserAgent)
+	}
+}
+
+// An application can give its HTTP client a User-Agent of its own. The client's request carries
+// one already, so the application's is not the one sent. A default header that the request does
+// not carry applies, and so does a hook, which runs after both.
+func TestTheClientsNameIsSentInPlaceOfTheApplications(t *testing.T) {
+	sentBy := func(t *testing.T, change func(client *httpclient.Client) *httpclient.Client) *httpclienttest.Request {
+		t.Helper()
+
+		named := options()
+		named.HTTP = change
+		app := laraveltest.New(t, named, settings()...)
+		fake := httpclienttest.New(app).
+			Respond("api.splicewire.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
+			PreventStrayRequests()
+		if _, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
+			t.Fatalf("ListTag: %v", err)
+		}
+
+		return only(t, fake)
+	}
+
+	sent := sentBy(t, func(client *httpclient.Client) *httpclient.Client {
+		return client.UserAgent("made-up-application/1.0").Header("X-Made-Up", "from the application")
+	})
+	if named := sent.Header.Values("User-Agent"); len(named) != 1 || named[0] != runtime.UserAgent {
+		t.Errorf("User-Agent %q, want the client's name alone: %s", named, runtime.UserAgent)
+	}
+	if made := sent.Header.Get("X-Made-Up"); made != "from the application" {
+		t.Errorf("X-Made-Up %q, want the application's default header", made)
+	}
+
+	hooked := sentBy(t, func(client *httpclient.Client) *httpclient.Client {
+		return client.BeforeSending(func(request *http.Request) error {
+			request.Header.Set("User-Agent", "made-up-hook/1.0")
+
+			return nil
+		})
+	})
+	if named := hooked.Header.Values("User-Agent"); len(named) != 1 || named[0] != "made-up-hook/1.0" {
+		t.Errorf("User-Agent %q, want the one the application's hook set", named)
 	}
 }

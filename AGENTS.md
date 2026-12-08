@@ -64,6 +64,16 @@ compiling: change `example_test.go` and the README's examples together, and keep
 - **The client the runtime builds follows no redirect**, verifies TLS and has no setting for
   either. A caller's own HTTP client keeps its own settings.
 - **An error's text never holds a token, a base URL that was refused or a response body.**
+- **The client names itself.** `Client.Do` sets `User-Agent` to `runtime.UserAgent` on every
+  request, before the transport seam, so the recorder and a caller's own HTTP client send it too.
+  `runtime.Version` is kept by hand and is the number a release is tagged with: change it in the
+  commit that a tag will name. `TestAClientNamesItselfInUserAgent` holds the header.
+- **A call is sent once.** `Client.Do` calls the transport one time and returns what came of it.
+  It never sends again: not after an error, a time limit or any status. `TestACallIsSentOnce`
+  counts the requests. `net/http` writes a request again in the cases the contract names;
+  `TestAWriteTheServerReadAndDidNotAnswerIsNotWrittenAgain` holds the half the contract promises,
+  and `TestNetHTTPWritesAGetAgainWhenAReusedConnectionCloses` is its control. If the control goes
+  red on a new Go, `net/http` changed: change the contract's sentence with it.
 - **The package is named `runtime`**, as the contract names it. A file that also needs the standard
   library's `runtime` renames one of the two imports.
 
@@ -133,7 +143,12 @@ its floor and its empty `require`. Nothing in the root module imports it.
   would do otherwise: no redirect is followed, a request is sent once, and a response with any
   status comes back as a response. The limit is the package's setting, in place of Laravel's 30
   seconds. Each has a test. Everything else the application set on its HTTP client applies, and
-  that is intended.
+  that is intended. The request carries the client's `User-Agent`, so that is sent in place of
+  Laravel's and of one the application gave its HTTP client.
+- **`Config` holds its token inside a function**, as the client does, and `SetToken` is the one
+  way to set it. A token in an exported field is printed by `%#v`, by a struct that holds the
+  settings, and by a log line or a JSON document that takes them whole.
+  `TestTheSettingsDoNotPrintTheirToken` prints the settings every such way; keep it passing.
 - **Its tests name services** of the API committed here (`Tags`, `Thread`, `Fragments`,
   `Compositions`), as `example_test.go` does. When a regenerated `api/` renames or drops one they
   call, change the tests.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -331,4 +332,106 @@ func TestAContextThatIsMissingIsAConfigurationError(t *testing.T) {
 
 	_, err = client.Do(context.Background(), nil)
 	misconfigured(t, err, "there is no request to send")
+}
+
+func TestAClientNamesItselfInUserAgent(t *testing.T) {
+	equal(t, runtime.UserAgent, "splicewire-go-connector/"+runtime.Version)
+	if !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(runtime.Version) {
+		t.Fatalf("the version %q is not three numbers", runtime.Version)
+	}
+
+	bearerClient, bearerRecorder := bearer(t)
+	guestRecorder := runtime.NewRecorder()
+	guest, err := runtime.NewGuest(baseURL, "guest-token", runtime.WithHTTPClient(guestRecorder))
+	noError(t, err)
+	noneRecorder := runtime.NewRecorder()
+	none, err := runtime.New(baseURL, runtime.WithHTTPClient(noneRecorder))
+	noError(t, err)
+	write := runtime.NewRequest(runtime.MethodPost, "/api/fragments").Member("title", "A title")
+
+	for _, sending := range []struct {
+		client   *runtime.Client
+		recorder *runtime.Recorder
+		request  *runtime.Request
+	}{
+		{bearerClient, bearerRecorder, get()},
+		{bearerClient, bearerRecorder, write},
+		{guest, guestRecorder, get()},
+		{none, noneRecorder, get()},
+	} {
+		send(t, sending.client, sending.request)
+
+		recorded := sent(t, sending.recorder)
+		same(t, recorded.Request.Header.Values("User-Agent"), []string{"splicewire-go-connector/" + runtime.Version})
+	}
+}
+
+func TestACallIsSentOnce(t *testing.T) {
+	answer := func(status int, headers ...string) func(*runtime.Recorder) {
+		return func(recorder *runtime.Recorder) {
+			response := runtime.NewResponse(status, []byte("not now"))
+			for index := 0; index+1 < len(headers); index += 2 {
+				response.Headers.Set(headers[index], headers[index+1])
+			}
+			recorder.Answer(response)
+		}
+	}
+	fail := func(cause error) func(*runtime.Recorder) {
+		return func(recorder *runtime.Recorder) { recorder.Fail(cause) }
+	}
+	outcomes := []struct {
+		name  string
+		queue func(*runtime.Recorder)
+		kind  runtime.Kind
+	}{
+		{"a request that did not complete", fail(errors.New("the line went dead")), runtime.KindTransport},
+		{"a request that ran out of time", fail(context.DeadlineExceeded), runtime.KindTransport},
+		{"a 408", answer(408), runtime.KindAPI},
+		{"a 425", answer(425), runtime.KindAPI},
+		{"a 429 that names a time to come back", answer(429, "Retry-After", "0"), runtime.KindAPI},
+		{"a 500", answer(500), runtime.KindAPI},
+		{"a 502", answer(502), runtime.KindAPI},
+		{"a 503 that names a time to come back", answer(503, "Retry-After", "0"), runtime.KindAPI},
+		{"a 504", answer(504), runtime.KindAPI},
+	}
+	requests := []struct {
+		name  string
+		build func() *runtime.Request
+	}{
+		{"a read", get},
+		{"a write", func() *runtime.Request {
+			return runtime.NewRequest(runtime.MethodPost, "/api/fragments").Member("title", "A title")
+		}},
+	}
+
+	for _, outcome := range outcomes {
+		for _, request := range requests {
+			t.Run(outcome.name+" for "+request.name, func(t *testing.T) {
+				client, recorder := bearer(t)
+				outcome.queue(recorder)
+
+				_, err := client.Do(context.Background(), request.build())
+
+				failed(t, err, outcome.kind)
+				equal(t, len(recorder.Requests()), 1)
+			})
+		}
+	}
+
+	t.Run("a request that outlives the client's limit", func(t *testing.T) {
+		calls := 0
+		waiting := doerFunc(func(request *http.Request) (*http.Response, error) {
+			calls++
+			<-request.Context().Done()
+			return nil, request.Context().Err()
+		})
+		client, err := runtime.New(baseURL, runtime.WithHTTPClient(waiting), runtime.WithTimeout(20*time.Millisecond))
+		noError(t, err)
+
+		_, err = client.Do(context.Background(), get())
+
+		failed(t, err, runtime.KindTransport)
+		equal(t, errors.Is(err, context.DeadlineExceeded), true)
+		equal(t, calls, 1)
+	})
 }

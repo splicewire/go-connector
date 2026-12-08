@@ -133,6 +133,15 @@ only requests it builds itself.
   the redirect names, and would send a `POST` again as a `GET`. A client you pass with
   `WithHTTPClient` keeps its own behaviour.
 - **TLS** is verified by the client this module builds, and no setting turns that off.
+- **The client names itself.** Every request carries `User-Agent: splicewire-go-connector/<version>`,
+  which is `runtime.UserAgent`, through your own HTTP client too. Without it a request would carry
+  `net/http`'s name, and the API names a sign-in token after the `User-Agent` that asked for it.
+- **A call is sent once.** `Do` sends the request one time and returns what happened. It does not
+  send again after an error, a time limit or any status, `Retry-After` included, and no setting
+  makes it. A write sent twice is two writes; call again when you want another attempt.
+  `net/http` under it writes a request again on another connection only when the first could not
+  have delivered it, and a `GET` when a reused connection closed without a byte of an answer. It
+  never writes again a `POST`, `PUT`, `PATCH` or `DELETE` the server may have received.
 - **The token is not printed.** A client formatted with any `fmt` verb never shows its token. A
   `*runtime.Client` shows its base URL and the kind of token it has.
 - **One client for many goroutines.** A client is safe for concurrent use. A request is built by

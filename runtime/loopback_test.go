@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -242,4 +243,108 @@ func TestAHostThatRefusesTheConnectionIsATransportError(t *testing.T) {
 	held := failed(t, err, runtime.KindTransport)
 	equal(t, held.Cause != nil, true)
 	equal(t, held.Response == nil, true)
+}
+
+func TestTheDefaultTransportSendsTheClientsNameAndNoOther(t *testing.T) {
+	server, last := listener(t, func(http.ResponseWriter, *http.Request) {})
+	client, err := runtime.New(server.URL)
+	noError(t, err)
+
+	send(t, client, get())
+
+	same(t, last().headers.Values("User-Agent"), []string{"splicewire-go-connector/" + runtime.Version})
+}
+
+// knock is one request a server read: its method and the address it came from, which is the same
+// for two requests on one connection.
+type knock struct {
+	method string
+	from   string
+}
+
+// hangsUp is a server on 127.0.0.1 that answers the first request it reads. For each one after
+// it, it reads the whole request and closes the connection without a byte of an answer.
+func hangsUp(t *testing.T) (*httptest.Server, func() []knock) {
+	t.Helper()
+	var lock sync.Mutex
+	var knocks []knock
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		_, _ = io.Copy(io.Discard, request.Body)
+		lock.Lock()
+		knocks = append(knocks, knock{method: request.Method, from: request.RemoteAddr})
+		first := len(knocks) == 1
+		lock.Unlock()
+		if first {
+			return
+		}
+		hijacker, ok := writer.(http.Hijacker)
+		if !ok {
+			t.Errorf("the server cannot close a connection itself")
+			return
+		}
+		connection, _, err := hijacker.Hijack()
+		if err != nil {
+			t.Errorf("the server could not take the connection: %v", err)
+			return
+		}
+		_ = connection.Close()
+	}))
+	t.Cleanup(server.Close)
+	return server, func() []knock {
+		lock.Lock()
+		defer lock.Unlock()
+		return append([]knock(nil), knocks...)
+	}
+}
+
+func TestAWriteTheServerReadAndDidNotAnswerIsNotWrittenAgain(t *testing.T) {
+	for _, method := range []runtime.Method{
+		runtime.MethodPost, runtime.MethodPut, runtime.MethodPatch, runtime.MethodDelete,
+	} {
+		t.Run(string(method), func(t *testing.T) {
+			server, knocks := hangsUp(t)
+			client, err := runtime.New(server.URL, runtime.WithTimeout(5*time.Second))
+			noError(t, err)
+			send(t, client, get())
+			request := runtime.NewRequest(method, "/api/fragments/f1")
+			if method != runtime.MethodDelete {
+				request.Member("title", "A title")
+			}
+
+			_, err = client.Do(context.Background(), request)
+
+			failed(t, err, runtime.KindTransport)
+			got := knocks()
+			if len(got) != 2 {
+				t.Fatalf("the server read %d requests and 2 were sent: %v", len(got), got)
+			}
+			equal(t, got[1].method, string(method))
+			if got[1].from != got[0].from {
+				t.Fatalf("the write went on a new connection, so this says nothing of one that is reused")
+			}
+		})
+	}
+}
+
+// The control for the test above, and the contract's own words (section 7, "A call is sent
+// once"): net/http does write a GET again when a connection it reused closes before a byte of an
+// answer, so the server above shows a second write when there is one. If this stops holding, the
+// test above can no longer tell, and the contract's sentence about net/http is to be read again.
+func TestNetHTTPWritesAGetAgainWhenAReusedConnectionCloses(t *testing.T) {
+	server, knocks := hangsUp(t)
+	client, err := runtime.New(server.URL, runtime.WithTimeout(5*time.Second))
+	noError(t, err)
+	send(t, client, get())
+
+	_, err = client.Do(context.Background(), get())
+
+	failed(t, err, runtime.KindTransport)
+	got := knocks()
+	if len(got) != 3 {
+		t.Fatalf("the server read %d requests: one answered, one it hung up on, and net/http's second write: %v", len(got), got)
+	}
+	equal(t, got[1].from, got[0].from)
+	if got[2].from == got[0].from {
+		t.Fatalf("the second write went on the connection that had closed")
+	}
 }

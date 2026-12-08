@@ -47,8 +47,11 @@ The package reads three variables from the application's environment. The names 
 | `SPLICEWIRE_TOKEN` | The bearer token. Without one the client sends no token. |
 | `SPLICEWIRE_HTTP_TIMEOUT` | How long a whole request may take, in seconds. 180 unless set. |
 
-`laravelgo.New(func(cfg *laravelgo.Config) { … })` changes what was read. `laravelgo.From` panics
-when the application did not list the package.
+`laravelgo.New(func(cfg *laravelgo.Config) { … })` changes what was read: `cfg.BaseURL` and
+`cfg.Timeout` are fields, and `cfg.SetToken(token)` sets the token, where an empty one means none.
+The settings never print their token, with any `fmt` verb, in a log line or as JSON:
+`cfg.HasToken()` says whether one is set. `laravelgo.From` panics when the application did not
+list the package.
 
 A client built by hand sends the same way. A guest client, for one:
 
@@ -90,10 +93,14 @@ otherwise:
 - **The limit is the client's**, 180 seconds unless `SPLICEWIRE_HTTP_TIMEOUT` or
   `Transport.Timeout` says otherwise, in place of the 30 seconds Laravel gives a request.
 
-The rest of what the application set on its HTTP client applies: its hooks, its `User-Agent`
-(`Laravel-Go/<version>` unless the application changed it), and any default header whose name the
-request does not carry itself. A header the application adds to every request it sends is
-therefore sent to Splicewire too.
+The rest of what the application set on its HTTP client applies: its hooks, and any default
+header whose name the request does not carry itself. A header the application adds to every
+request it sends is therefore sent to Splicewire too.
+
+`User-Agent` is a header the request carries. The client names itself,
+`splicewire-go-connector/<version>`, and that is what is sent, in place of `Laravel-Go/<version>`
+and of a `User-Agent` the application gave its HTTP client. A `BeforeSending` hook of the
+application runs after the headers are set and can still change one.
 
 Every call needs a context that carries the application: the request a handler received, the
 context a job, a listener or a command received, or a test client's `Context()`. Laravel panics

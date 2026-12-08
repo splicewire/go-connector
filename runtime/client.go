@@ -14,6 +14,14 @@ import (
 )
 
 const (
+	// Version is the version of this client. A release is tagged with the same number.
+	Version = "0.1.0"
+	// UserAgent is the User-Agent header of every request a client builds: the client's name and
+	// its version. Without it a request sent through net/http would carry net/http's own name.
+	UserAgent = "splicewire-go-connector/" + Version
+)
+
+const (
 	// DefaultTimeout is how long a whole request may take through the HTTP client the runtime
 	// builds. It is the PHP client's limit.
 	DefaultTimeout = 180 * time.Second
@@ -213,6 +221,9 @@ func (c *Client) String() string {
 
 // Do sends a request and returns its response when the status is inside 200 to 299.
 //
+// It sends the request once. Whatever comes of that is what it returns: it does not send again
+// after an error, a time limit or any status. A caller that wants another attempt calls again.
+//
 // Every other outcome is an [*Error]: a configuration error before anything is sent, a transport
 // error when the request did not complete (a context that is cancelled or runs out of time
 // included), and for any other status a refusal the request declares or an API error.
@@ -242,6 +253,7 @@ func (c *Client) Do(ctx context.Context, request *Request) (*Response, error) {
 		return nil, configError("the request could not be built: %v", err)
 	}
 	outgoing.Header.Set("Accept", "application/json")
+	outgoing.Header.Set("User-Agent", UserAgent)
 	c.authorize(outgoing.Header)
 	if contentType != "" {
 		outgoing.Header.Set("Content-Type", contentType)

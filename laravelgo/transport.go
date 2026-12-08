@@ -31,8 +31,10 @@ import (
 // It keeps three rules of the client the runtime builds, where Laravel's client would do
 // otherwise: no redirect is followed, a request is sent once whatever retries the application
 // gave its HTTP client, and a response with any status comes back as a response. The rest of what
-// the application set on its HTTP client applies: its hooks, its User-Agent, and any default
-// header whose name the request does not carry itself.
+// the application set on its HTTP client applies: its hooks, and any default header whose name
+// the request does not carry itself. The request carries the client's own User-Agent
+// ([runtime.UserAgent]), so that one is sent in place of Laravel's and of one the application
+// set.
 type Transport struct {
 	// Timeout is how long a whole request may take, in place of Laravel's 30 seconds. Zero or
 	// less means [runtime.DefaultTimeout].
