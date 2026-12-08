@@ -73,6 +73,10 @@ func TestAnUncasedEntryThatIsNotOneIsRefused(t *testing.T) {
 		{"a reason outside the list", `{"method":"create","reason":"tooHard","detail":"why"}`, "unknown reason `tooHard`"},
 		{"a reason spelled another way", `{"method":"create","reason":"TypeHasNoValue","detail":"why"}`, "unknown reason `TypeHasNoValue`"},
 		{"an empty reason", `{"method":"create","reason":"","detail":"why"}`, "unknown reason ``"},
+		{"an empty method", `{"method":"","reason":"typeHasNoValue","detail":"why"}`, "the field `method` names no method"},
+		{"a blank method", `{"method":" \t","reason":"typeHasNoValue","detail":"why"}`, "the field `method` names no method"},
+		{"an empty detail", `{"method":"create","reason":"typeHasNoValue","detail":""}`, "the field `detail` says nothing"},
+		{"a blank detail", `{"method":"create","reason":"typeHasNoValue","detail":"  "}`, "the field `detail` says nothing"},
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			// Alone, and after an entry that is one.

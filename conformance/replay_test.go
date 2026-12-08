@@ -278,9 +278,9 @@ func (f *corpusFile) UnmarshalJSON(data []byte) error {
 }
 
 // uncased is a method no case could be written for, and why: the method, the reason and a
-// sentence of detail, all three there and none of them null, and nothing else. An entry that is
-// anything else refuses the file, so a file with no case cannot pass on an entry that names no
-// method.
+// sentence of detail, all three there, none of them null, the method and the detail not empty or
+// blank, and nothing else. An entry that is anything else refuses the file, so a file with no case
+// cannot pass on an entry that names no method.
 type uncased struct {
 	Method string        `json:"method"`
 	Reason uncasedReason `json:"reason"`
@@ -289,7 +289,16 @@ type uncased struct {
 
 func (u *uncased) UnmarshalJSON(data []byte) error {
 	type plain uncased
-	return object(data, (*plain)(u), []string{"method", "reason", "detail"})
+	if err := object(data, (*plain)(u), []string{"method", "reason", "detail"}); err != nil {
+		return err
+	}
+	if strings.TrimSpace(u.Method) == "" {
+		return errors.New("the field `method` names no method")
+	}
+	if strings.TrimSpace(u.Detail) == "" {
+		return errors.New("the field `detail` says nothing")
+	}
+	return nil
 }
 
 // uncasedReason is why a method has no case. The list is closed: it is the reasons the recorder

@@ -32,12 +32,13 @@ copy of what it wrote, so a case that looks wrong is corrected there, in the PHP
 recording, and copied again. `MANIFEST.json` does not list the corpus.
 
 A file also names, under `uncased`, each method no case could be written for. An entry is
-`{method, reason, detail}`: three strings, all there and none `null`, no other key, and a reason
-from the contract's closed list (`pathArgumentType`, `pathValueReserved`, `typeHasNoValue`,
-`requiredCycle`, `emptyRecord`). The replay refuses the whole file for an entry that is anything
-else, because a file with no case passes only when it names a method without one, and `null`
-names none. `parseCorpus` in `replay_test.go` is that reading, and `conformance/corpus_test.go`
-holds what it takes and what it refuses, from bytes written in the test.
+`{method, reason, detail}`: three strings, all there and none `null`, no other key, a method and
+a detail that are not empty or blank, and a reason from the contract's closed list
+(`pathArgumentType`, `pathValueReserved`, `typeHasNoValue`, `requiredCycle`, `emptyRecord`). The
+replay refuses the whole file for an entry that is anything else, because a file with no case
+passes only when it names a method without one, and neither `null` nor a method of `""` names
+one. `parseCorpus` in `replay_test.go` is that reading, and `conformance/corpus_test.go` holds
+what it takes and what it refuses, from bytes written in the test.
 
 The runtime knows no operation. Generated code builds a `*Request` with one helper call per
 argument, hands it to `Client.Do` and reads the `*Response` with `Data`, `DataList`, `Find` or
