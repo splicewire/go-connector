@@ -21,6 +21,16 @@ Both halves follow one set of rules, the client contract in `splicewire/laravel-
 `docs/go-and-rust-client-contract.md`. The Rust client, `splicewire/rust-connector`, follows the
 same contract.
 
+## Install
+
+```sh
+go get github.com/splicewire/go-connector
+```
+
+A release is a tag `vX.Y.Z` on this repository, and `runtime.Version` in that commit is the same
+`X.Y.Z`. The client sends it in `User-Agent`. Before `1.0.0`, a release that breaks a caller raises
+the middle number.
+
 ## Use
 
 Each domain of the API is a service on the client. A method takes a context, the path arguments
