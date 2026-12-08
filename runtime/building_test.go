@@ -140,6 +140,35 @@ func TestACollapsedBodyIsItsOneArgument(t *testing.T) {
 	equal(t, string(set.Body()), `["a"]`)
 }
 
+// Section 10 of the contract lists this as a difference from the PHP client's bytes. PHP holds a
+// record, a map and an untyped object as an array and writes an empty one as []. Here a value that
+// is given is written as what it is, so each of the three is {} when it holds nothing. An argument
+// left unset is another thing: it sends its unset value, which is [] in all three clients. The wire
+// corpus keeps its values from being empty, so this test is what holds the difference.
+func TestAGivenRecordMapOrObjectThatHoldsNothingIsAnEmptyObject(t *testing.T) {
+	type record struct {
+		Title *string `json:"title,omitempty"`
+	}
+
+	given := runtime.NewRequest(runtime.MethodPost, "/api/fragments")
+	given.Member("record", record{})
+	given.MemberOrJSON("map", map[string]string{}, "[]")
+	given.MemberOrJSON("object", map[string]any{}, "[]")
+	given.MemberOrJSON("list", []string{}, "[]")
+	given.MemberOrJSON("unsetMap", map[string]string(nil), "[]")
+	given.MemberOrJSON("unsetList", []string(nil), "[]")
+
+	noError(t, given.Err())
+	equal(t, string(given.Body()), `{"list":[],"map":{},"object":{},"record":{},"unsetList":[],"unsetMap":[]}`)
+
+	for _, nothing := range []any{record{}, map[string]string{}, map[string]any{}} {
+		collapsed := runtime.NewRequest(runtime.MethodPut, "/api/settings")
+		collapsed.PayloadOrJSON(nothing, "[]")
+		noError(t, collapsed.Err())
+		equal(t, string(collapsed.Body()), "{}")
+	}
+}
+
 func TestAMultipartBodyIsBuiltAPartAtATime(t *testing.T) {
 	request := runtime.NewRequest(runtime.MethodPost, "/api/uploads")
 	request.File("file", runtime.File{Name: "a.txt", Content: []byte("hello"), ContentType: "text/plain"})
