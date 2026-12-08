@@ -186,14 +186,14 @@ type NotationRunData struct {
 	At *string `json:"at,omitempty"`
 }
 
-type MusicKeyCffb8aa3 struct {
+type MusicKey89aceb95 struct {
 	// Note name: "C", "G", "Eb", "F#".
 	Tonic string `json:"tonic"`
 	// "major" or "minor".
 	Mode *string `json:"mode,omitempty"`
 }
 
-type MelodyNote5a0f8e92 struct {
+type MelodyNote0fe95cab struct {
 	// Absolute MIDI pitch 0–127 (middle C = 60).
 	Pitch int64 `json:"pitch"`
 	// Beat offset from section start; 0.5 = mid-beat-1.
@@ -202,14 +202,14 @@ type MelodyNote5a0f8e92 struct {
 	Duration float64 `json:"duration"`
 }
 
-type ChordChangeA781c134 struct {
+type ChordChange8bf9fa4c struct {
 	// The chord symbol, as authored: "Bb", "Dm7", "C/E".
 	Symbol string `json:"symbol"`
 	// Beat offset from the section start where this chord starts to sound; 0.0 = the first downbeat. Negative only in section 0, for a chord sounding in the pickup (down to -pickup).
 	Start float64 `json:"start"`
 }
 
-type MusicSectionCa0253ee struct {
+type MusicSection9ad5990b struct {
 	// INTRO | VERSE | CHORUS | BRIDGE | OUTRO | INSTRUMENTAL — drives density/velocity.
 	Tag string `json:"tag"`
 	// Chord symbols, one per bar: ["C","Am","F","G"]. Bar count = array length.
@@ -217,26 +217,26 @@ type MusicSectionCa0253ee struct {
 	// Which parts play: drums|bass|keys|pad|lead|vocal. Empty = Arranger default (all).
 	Roles []string `json:"roles,omitempty"`
 	// Optional real melodic line (beat-relative). Omit → Arranger derives one (MelodyWriter).
-	Melody []MelodyNote5a0f8e92 `json:"melody,omitempty"`
+	Melody []MelodyNote0fe95cab `json:"melody,omitempty"`
 	// Optional. Overrides the song tempo from this section onward.
 	Tempo *int64 `json:"tempo,omitempty"`
 	// Optional. Overrides the song meter from this section onward, e.g. "6/8".
 	Meter *string `json:"meter,omitempty"`
 	// Optional sub-bar harmony: each chord with its start in beats from the section start, in increasing order. chords[i] must equal the change sounding at bar i downbeat. Omit → one chord per bar.
-	Changes []ChordChangeA781c134 `json:"changes,omitempty"`
+	Changes []ChordChange8bf9fa4c `json:"changes,omitempty"`
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
-func (r MusicSectionCa0253ee) MarshalJSON() ([]byte, error) {
-	type record MusicSectionCa0253ee
+func (r MusicSection9ad5990b) MarshalJSON() ([]byte, error) {
+	type record MusicSection9ad5990b
 	if r.Chords == nil {
 		r.Chords = []string{}
 	}
 	sent := struct {
 		record
 		Roles   *[]string              `json:"roles,omitempty"`
-		Melody  *[]MelodyNote5a0f8e92  `json:"melody,omitempty"`
-		Changes *[]ChordChangeA781c134 `json:"changes,omitempty"`
+		Melody  *[]MelodyNote0fe95cab  `json:"melody,omitempty"`
+		Changes *[]ChordChange8bf9fa4c `json:"changes,omitempty"`
 	}{record: record(r)}
 	if r.Roles != nil {
 		sent.Roles = &r.Roles
@@ -250,10 +250,10 @@ func (r MusicSectionCa0253ee) MarshalJSON() ([]byte, error) {
 	return runtime.Encode(sent)
 }
 
-type Schema366ee3851f69c8373904fedf0a52543b2bfd2e82c26f5446dd2a4f28699ba6c4917bd65c struct {
-	Key MusicKeyCffb8aa3 `json:"key"`
+type Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498 struct {
+	Key MusicKey89aceb95 `json:"key"`
 	// Ordered musical form; each section is N bars = N chords.
-	Sections []MusicSectionCa0253ee `json:"sections"`
+	Sections []MusicSection9ad5990b `json:"sections"`
 	// Default quarter-note tempo. The Arranger no longer infers from occasion. A section may override.
 	Tempo *int64 `json:"tempo,omitempty"`
 	// Default time signature, e.g. "4/4", "3/4", "6/8". A section may override.
@@ -267,10 +267,10 @@ type Schema366ee3851f69c8373904fedf0a52543b2bfd2e82c26f5446dd2a4f28699ba6c4917bd
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
-func (r Schema366ee3851f69c8373904fedf0a52543b2bfd2e82c26f5446dd2a4f28699ba6c4917bd65c) MarshalJSON() ([]byte, error) {
-	type record Schema366ee3851f69c8373904fedf0a52543b2bfd2e82c26f5446dd2a4f28699ba6c4917bd65c
+func (r Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498) MarshalJSON() ([]byte, error) {
+	type record Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498
 	if r.Sections == nil {
-		r.Sections = []MusicSectionCa0253ee{}
+		r.Sections = []MusicSection9ad5990b{}
 	}
 	return runtime.Encode(record(r))
 }
@@ -301,7 +301,7 @@ func (r AugmentationMixData) MarshalJSON() ([]byte, error) {
 
 type AugmentationBriefData struct {
 	// The music to realise (music/intent v2), inline.
-	Intent Schema366ee3851f69c8373904fedf0a52543b2bfd2e82c26f5446dd2a4f28699ba6c4917bd65c `json:"intent"`
+	Intent Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498 `json:"intent"`
 	// Passes the loop may run, 1 to 3.
 	MaxIterations int64 `json:"max_iterations"`
 	// Optional per-instrument gain and pan overrides; absent keeps the mix defaults.
