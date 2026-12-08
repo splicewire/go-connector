@@ -226,7 +226,7 @@ type FragmentsListFragmentInput struct {
 	Page *int64
 	// Records per page. Defaults to 20.
 	PerPage *int64
-	// Keyed by facet: concept, contentType, externalRef, keywords, media, name, producedByCircuit, silos, source, tags, tags:all.
+	// Keyed by facet: concept, contentType, externalRef, holdsFile, keywords, media, name, producedByCircuit, silos, source, tags, tags:all.
 	Filter map[string]string
 }
 

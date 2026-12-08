@@ -782,7 +782,7 @@ type IngestRunData struct {
 	Finished bool `json:"finished"`
 }
 
-type FragmentExternalProvenanceData946dcc15 struct {
+type FragmentExternalProvenanceData41867d6b struct {
 	// The provenance key — a federation grant (`federation:{grant}`) or a conduit source name.
 	Source string `json:"source"`
 	// The external system's own id for this hit. Null when the source carries none.
@@ -792,32 +792,32 @@ type FragmentExternalProvenanceData946dcc15 struct {
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
-func (r FragmentExternalProvenanceData946dcc15) MarshalJSON() ([]byte, error) {
-	type record FragmentExternalProvenanceData946dcc15
+func (r FragmentExternalProvenanceData41867d6b) MarshalJSON() ([]byte, error) {
+	type record FragmentExternalProvenanceData41867d6b
 	if r.Payload == nil {
 		r.Payload = []json.RawMessage{}
 	}
 	return runtime.Encode(record(r))
 }
 
-type LineageSnapshotData8dd7e2e3 struct {
+type LineageSnapshotDataBf670848 struct {
 	Kind string `json:"kind"`
 }
 
-type LineageCauserData83b30420 struct {
+type LineageCauserData66624340 struct {
 	ID   string  `json:"id"`
 	Name *string `json:"name,omitempty"`
 }
 
-type LineageDataE0ac81b4 struct {
+type LineageData248faf83 struct {
 	ID           string                      `json:"id"`
 	ProducedType string                      `json:"producedType"`
 	ProducedID   string                      `json:"producedId"`
 	ProducerKind string                      `json:"producerKind"`
 	ProducerKey  string                      `json:"producerKey"`
 	Label        string                      `json:"label"`
-	Snapshot     LineageSnapshotData8dd7e2e3 `json:"snapshot"`
-	Causer       *LineageCauserData83b30420  `json:"causer,omitempty"`
+	Snapshot     LineageSnapshotDataBf670848 `json:"snapshot"`
+	Causer       *LineageCauserData66624340  `json:"causer,omitempty"`
 	ProducedAt   *string                     `json:"producedAt,omitempty"`
 }
 
@@ -853,15 +853,21 @@ type FragmentData struct {
 	// fragment-producers-and-chunking 02: which retrieval channels matched, present only on `fragments.search` results (e.g. "keyword_and_vector", "all_three").
 	FoundIn *string `json:"foundIn,omitempty"`
 	// fragment-producers-and-chunking 02: provenance for a `fragments.search` hit with no local Fragment row (a federated peer's shadow or a conduit-backed source). Null for every ordinary fragment and for a local search hit.
-	External              *FragmentExternalProvenanceData946dcc15 `json:"external,omitempty"`
-	Silos                 []json.RawMessage                       `json:"silos,omitempty"`
-	Tags                  []json.RawMessage                       `json:"tags,omitempty"`
-	Lineage               *LineageDataE0ac81b4                    `json:"lineage,omitempty"`
-	Media                 []json.RawMessage                       `json:"media,omitempty"`
-	ConceptAnchorsCount   *int64                                  `json:"conceptAnchorsCount,omitempty"`
-	ConceptProposalsCount *int64                                  `json:"conceptProposalsCount,omitempty"`
-	RulesCount            *int64                                  `json:"rulesCount,omitempty"`
-	Derivations           *bool                                   `json:"derivations,omitempty"`
+	External *FragmentExternalProvenanceData41867d6b `json:"external,omitempty"`
+	Silos    []json.RawMessage                       `json:"silos,omitempty"`
+	Tags     []json.RawMessage                       `json:"tags,omitempty"`
+	Lineage  *LineageData248faf83                    `json:"lineage,omitempty"`
+	Media    []json.RawMessage                       `json:"media,omitempty"`
+	// File name of the first file the fragment holds. Null when it holds none, and off the list.
+	FileName *string `json:"fileName,omitempty"`
+	// IANA media type of that file.
+	FileType *string `json:"fileType,omitempty"`
+	// Size of that file in bytes.
+	FileSize              *int64 `json:"fileSize,omitempty"`
+	ConceptAnchorsCount   *int64 `json:"conceptAnchorsCount,omitempty"`
+	ConceptProposalsCount *int64 `json:"conceptProposalsCount,omitempty"`
+	RulesCount            *int64 `json:"rulesCount,omitempty"`
+	Derivations           *bool  `json:"derivations,omitempty"`
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
