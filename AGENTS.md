@@ -166,9 +166,10 @@ module keeps its floor and its empty `require`. Nothing in the root module impor
 - **The pin is `go.laravel.com v0.2.0`.** Laravel Go is a beta. Moving the pin is a change the
   module's tests prove. The version is named in `go.mod`, in the package comment of
   `splicewirelaravel.go` and in `splicewirelaravel/README.md`: change the three together.
-- **The `replace` line names the root module** (`=> ../`), so the package is always built with
-  the client beside it. It goes when the root module has a tagged version to require. That is
-  publishing, and it is not done from here.
+- **`go.mod` requires a tagged version of the root module**, so the package is built with the
+  published client and not the one beside it. A change to the client reaches this package only
+  after the client is released and `go.mod` here names that release. A release of this package is
+  a tag `splicewirelaravel/vX.Y.Z`, cut with the ecosystem's `pnpm release:client`, never by hand.
 - **The transport keeps three rules of the client the runtime builds** where Laravel's client
   would do otherwise: no redirect is followed, a request is sent once, and a response with any
   status comes back as a response. The limit is the package's setting, in place of Laravel's 30

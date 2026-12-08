@@ -3,7 +3,7 @@ module github.com/splicewire/go-connector/splicewirelaravel
 go 1.27
 
 require (
-	github.com/splicewire/go-connector v0.0.0
+	github.com/splicewire/go-connector v0.1.0
 	go.laravel.com v0.2.0
 )
 
@@ -40,5 +40,3 @@ require (
 	google.golang.org/grpc v1.83.2 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
-
-replace github.com/splicewire/go-connector => ../

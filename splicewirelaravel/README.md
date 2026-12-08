@@ -11,6 +11,15 @@ requests pass the application's hooks, logs and traces.
 
 It is a module of its own so that the client's module needs nothing but the standard library.
 
+## Install
+
+```sh
+go get github.com/splicewire/go-connector/splicewirelaravel
+```
+
+A release of this package is a tag `splicewirelaravel/vX.Y.Z`. Its version is its own, not the
+client's.
+
 ## Use
 
 List the package in the application's options, and read the client from a request or from any
@@ -130,5 +139,5 @@ Go 1.27 or later, Laravel Go's floor, and `go.laravel.com` v0.2.0, the version `
 Laravel Go is a beta that says its API may change before 1.0, so a later version is proved by
 running the tests here against it.
 
-`go.mod` reaches the client through a `replace` line that names the directory above, because the
-client's module has no published version yet.
+`go.mod` requires a tagged version of the client, `github.com/splicewire/go-connector`. The tests
+here run against that version, not against the directory above.
