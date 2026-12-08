@@ -274,6 +274,10 @@ func TestAFakedFailedConnectionIsATransportError(t *testing.T) {
 	if strings.Contains(err.Error(), token) {
 		t.Errorf("the error holds the token: %v", err)
 	}
+	// Laravel's error names the URL. The client's text is its own and repeats none of it.
+	if err.Error() != "splicewire: the request did not complete" {
+		t.Errorf("the error reads %q, want the client's own words and none of Laravel's", err)
+	}
 	fake.AssertSentCount(1)
 }
 
@@ -291,6 +295,9 @@ func TestAStrayRequestIsRefusedAndNotSent(t *testing.T) {
 	}
 	if !errors.Is(err, httpclient.ErrNotFaked) {
 		t.Errorf("the cause is %v, want httpclient.ErrNotFaked", failure.Cause)
+	}
+	if err.Error() != "splicewire: the request did not complete" {
+		t.Errorf("the error reads %q, want the client's own words and none of Laravel's", err)
 	}
 }
 
@@ -520,6 +527,9 @@ func TestARequestThatOutlivesItsLimitFails(t *testing.T) {
 	if !errors.As(err, &connection) || !connection.Timeout() {
 		t.Errorf("the cause is %v, want Laravel's timeout", failure.Cause)
 	}
+	if err.Error() != "splicewire: the request did not complete: it timed out" {
+		t.Errorf("the error reads %q, want the client's own words for a timeout", err)
+	}
 	if waited := time.Since(started); waited > 10*time.Second {
 		t.Errorf("the request took %s to fail, want about its 50 ms limit", waited)
 	}
@@ -532,6 +542,22 @@ func TestTheApplicationRefusesToStartWithoutABaseURL(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "SPLICEWIRE_BASE_URL is not set") {
 		t.Errorf("got %v, want the error that names SPLICEWIRE_BASE_URL", err)
+	}
+}
+
+func TestTheApplicationDoesNotRepeatABaseURLItRefuses(t *testing.T) {
+	_, err := laravel.New(laravel.Options{
+		Env: config.NewEnv(map[string]string{
+			"APP_ENV":             "testing",
+			"SPLICEWIRE_BASE_URL": "https://api.splicewire.test:hunter2",
+		}),
+		Packages: []laravel.Package{laravelgo.New()},
+	})
+	if err == nil || !strings.Contains(err.Error(), "laravelgo: splicewire: the client is set up wrongly: the base URL is not a URL") {
+		t.Fatalf("got %v, want the client's refusal of the base URL", err)
+	}
+	if strings.Contains(err.Error(), "hunter2") {
+		t.Errorf("the error repeats what the base URL held: %v", err)
 	}
 }
 

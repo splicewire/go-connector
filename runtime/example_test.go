@@ -84,6 +84,7 @@ func ExampleError() {
 	recorder := runtime.NewRecorder()
 	recorder.Answer(runtime.JSONResponse(409, map[string]any{"code": "taken"}))
 	recorder.Answer(runtime.NewResponse(503, []byte("down for a moment")))
+	recorder.Fail(errors.New("the line went dead"))
 
 	client, err := runtime.New("https://api.example.test", runtime.WithHTTPClient(recorder))
 	if err != nil {
@@ -91,7 +92,7 @@ func ExampleError() {
 		return
 	}
 
-	for range 2 {
+	for range 3 {
 		request := runtime.NewRequest(runtime.MethodPost, "/beam/taxonomy/tags")
 		request.Member("name", "First")
 		request.Refusal(runtime.RefusalOf[exampleConflict](409, "code"))
@@ -103,11 +104,15 @@ func ExampleError() {
 		switch {
 		case errors.As(err, &conflict):
 			fmt.Println("refused:", conflict.Code)
-		case errors.As(err, &failure):
+		case errors.As(err, &failure) && failure.Response != nil:
 			fmt.Println(failure.Kind, failure.Status(), failure.Response.Text())
+		case err != nil:
+			// No response arrived, so there is none to read. The text is safe to log.
+			fmt.Println(err)
 		}
 	}
 	// Output:
 	// refused: taken
 	// API 503 down for a moment
+	// splicewire: the request did not complete
 }

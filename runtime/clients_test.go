@@ -155,13 +155,13 @@ func TestABaseURLWithAUserNameOrAPasswordIsRefused(t *testing.T) {
 }
 
 func TestABaseURLThatIsRefusedIsNotRepeated(t *testing.T) {
-	for _, given := range []string{
+	for _, given := range append([]string{
 		"https://user:hunter2@api.example.test",
 		"ftp://user:hunter2@api.example.test",
 		"https://user:hunter2@api.example.test:port",
 		"https://api.example.test?token=hunter2",
 		"https://api.example.test#hunter2",
-	} {
+	}, unparsed...) {
 		_, err := runtime.New(given)
 		if err == nil {
 			t.Fatalf("%q was taken as a base URL", given)
@@ -169,6 +169,54 @@ func TestABaseURLThatIsRefusedIsNotRepeated(t *testing.T) {
 		if strings.Contains(err.Error(), "hunter2") {
 			t.Fatalf("the error repeats what the base URL held: %v", err)
 		}
+	}
+}
+
+// unparsed is base URLs net/url does not parse, on Go 1.22 and on the newest Go alike. For the
+// first seven its error quotes the port, which here is the hidden word whole. For the rest it
+// quotes a piece of what it was given (the escape it could not read, a character of the host) or
+// nothing of it.
+var unparsed = []string{
+	"https://api.example.test:hunter2",
+	"https://api.example.test:hunter2/v1",
+	"https://api.example.test:80:hunter2",
+	"https://api.example.test:-hunter2",
+	"https://user:pw@api.example.test:hunter2",
+	"https://[::1]hunter2",
+	"https://[::1]:hunter2",
+	"https://[hunter2",
+	"https://%hunter2",
+	"https://api.example.test/%hunter2",
+	"https://[fe80::1%hunter2]",
+	"https://hunter2 api.example.test",
+	"https://api.example.test/\thunter2",
+	"https://us er:hunter2@api.example.test",
+	":hunter2",
+	"1hunter2://api.example.test",
+}
+
+func TestABaseURLTheParserRefusesIsNotQuoted(t *testing.T) {
+	for _, given := range unparsed {
+		_, err := runtime.New(given)
+
+		held := failed(t, err, runtime.KindConfiguration)
+		equal(t, held.Message, "the base URL is not a URL")
+		equal(t, err.Error(), "splicewire: the client is set up wrongly: the base URL is not a URL")
+		equal(t, held.Unwrap() == nil, true)
+	}
+}
+
+// A host in brackets that is not an address is refused by the parser of a newer Go, which quotes
+// it, and taken by the parser of Go 1.22. Where it is refused, it is not quoted either.
+func TestABaseURLOnlyANewerGoRefusesIsNotQuoted(t *testing.T) {
+	for _, given := range []string{"https://[hunter2]", "https://[hunter2]:443"} {
+		_, err := runtime.New(given, runtime.WithHTTPClient(runtime.NewRecorder()))
+		if err == nil {
+			continue
+		}
+
+		held := failed(t, err, runtime.KindConfiguration)
+		equal(t, held.Message, "the base URL is not a URL")
 	}
 }
 
@@ -319,6 +367,7 @@ func TestAContextThatIsCancelledIsATransportError(t *testing.T) {
 
 	failed(t, err, runtime.KindTransport)
 	equal(t, errors.Is(err, context.Canceled), true)
+	equal(t, err.Error(), "splicewire: the request did not complete: it was cancelled")
 }
 
 func TestAContextThatIsMissingIsAConfigurationError(t *testing.T) {

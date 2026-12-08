@@ -10,7 +10,7 @@ Read that contract before changing how a request is built, sent or read:
 | Path | Owner |
 |---|---|
 | `runtime/`, `splicewire.go`, `splicewire_test.go`, `go.mod` | Written by hand. Edit here. |
-| `conformance/replay_test.go` | Written by hand. Edit here. |
+| `conformance/replay_test.go`, `conformance/numbers_test.go` | Written by hand. Edit here. |
 | `example_test.go`, `examples/` | Written by hand, against the generated services. See below. |
 | `laravelgo/` | Written by hand, a module of its own. See "The Laravel Go package". |
 | `api/`, `conformance/table_test.go`, `MANIFEST.json` | Generated. Never edit by hand. |
@@ -63,7 +63,22 @@ compiling: change `example_test.go` and the README's examples together, and keep
   `TestAClientDoesNotPrintItsToken` formats a client with six verbs; keep it passing.
 - **The client the runtime builds follows no redirect**, verifies TLS and has no setting for
   either. A caller's own HTTP client keeps its own settings.
-- **An error's text never holds a token, a base URL that was refused or a response body.**
+- **The runtime builds its own transport and never reads `http.DefaultTransport`.**
+  `defaultHTTPClient` writes every setting out and leaves the TLS config nil. A program or one of
+  its dependencies may have replaced the default transport or told it to skip verification, and a
+  copy of it would carry that along. `TestAClientIsBuiltWhateverTheDefaultTransportIs` and
+  `TestTheClientVerifiesTLSWhateverTheDefaultTransportSkips` hold the rule, and
+  `TestTheClientsTransportIsItsOwnWithEverySettingWritten` holds the settings. The first two swap
+  the global and put it back, so no test of `runtime/` calls `t.Parallel`.
+- **An error's text is written by the runtime alone and is safe to log.** It never holds a token,
+  a response body or a value from one, a base URL that was refused or a part of one, or the text
+  of a transport's or a decoder's own error. Never format an `err` of `net/url`, `net/http` or
+  `encoding/json` into a message: each repeats what it was given. A decode error names the place
+  and the Go type and has no `Cause`. A transport error says `the request did not complete` and at
+  most one of the three endings `why` knows, and keeps its cause for `errors.Is` and `errors.As`.
+  `%#v` prints `GoString`, the kind and the status. `runtime/logged_test.go` prints an error of
+  each kind through `Error()` and seven verbs, and a new place an error is made gets a case there.
+  One message ends with another package's words: `toJSON`'s, for an argument the caller passed.
 - **The client names itself.** `Client.Do` sets `User-Agent` to `runtime.UserAgent` on every
   request, before the transport seam, so the recorder and a caller's own HTTP client send it too.
   `runtime.Version` is kept by hand and is the number a release is tagged with: change it in the
@@ -115,6 +130,11 @@ or the runtime. Never change a case, and never loosen `replay_test.go`, to make 
 compared, and what counts as the same, is the table in section 9 of the contract;
 `replay_test.go` implements that table and nothing else, so a change to the comparison is a change
 to the contract first.
+
+A number in a body is compared by what it is worth, exactly, and is never read as a `float64`:
+`2`, `2.0` and `2e0` are one number, and `9007199254740993` is not `9007199254740992.0`.
+`sameNumber` reads each as digits and a power of ten with `math/big` and raises nothing to the
+exponent, so no number costs more than its text. `conformance/numbers_test.go` holds the pairs.
 
 Tests never use the network. Send through `Recorder`, or through a listener on `127.0.0.1` as
 `runtime/loopback_test.go` does. `examples/liveproof` is the one program here that calls a server.

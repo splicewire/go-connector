@@ -2,8 +2,10 @@ package runtime_test
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"io"
+	"log"
 	"mime"
 	"mime/multipart"
 	"net"
@@ -205,6 +207,7 @@ func TestARequestThatOutlivesItsTimeoutIsATransportError(t *testing.T) {
 	held := failed(t, err, runtime.KindTransport)
 	equal(t, held.Response == nil, true)
 	equal(t, errors.Is(err, context.DeadlineExceeded), true)
+	equal(t, err.Error(), "splicewire: the request did not complete: it timed out")
 	if waited := time.Since(started); waited > 10*time.Second {
 		t.Fatalf("the request waited %s", waited)
 	}
@@ -228,6 +231,7 @@ func TestAContextThatRunsOutOfTimeEndsTheRequest(t *testing.T) {
 
 	failed(t, err, runtime.KindTransport)
 	equal(t, errors.Is(err, context.DeadlineExceeded), true)
+	equal(t, err.Error(), "splicewire: the request did not complete: it timed out")
 }
 
 func TestAHostThatRefusesTheConnectionIsATransportError(t *testing.T) {
@@ -243,6 +247,107 @@ func TestAHostThatRefusesTheConnectionIsATransportError(t *testing.T) {
 	held := failed(t, err, runtime.KindTransport)
 	equal(t, held.Cause != nil, true)
 	equal(t, held.Response == nil, true)
+	var dialled *net.OpError
+	equal(t, errors.As(err, &dialled), true)
+	equal(t, dialled.Op, "dial")
+	equal(t, err.Error(), "splicewire: the request did not complete: the connection was not made")
+}
+
+// roundTripperFunc is a function as a transport.
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return f(request)
+}
+
+// swapped puts another transport in place of net/http's default one for a test, and puts the old
+// one back when the test ends. A test that calls it cannot run beside another one; no test of
+// this package is parallel, and one that swaps the default must not become so.
+func swapped(t *testing.T, instead http.RoundTripper) {
+	t.Helper()
+	before := http.DefaultTransport
+	http.DefaultTransport = instead
+	t.Cleanup(func() { http.DefaultTransport = before })
+}
+
+func TestTheClientsTransportIsItsOwnWithEverySettingWritten(t *testing.T) {
+	client, err := runtime.New(baseURL)
+	noError(t, err)
+
+	transport := client.Transport()
+
+	equal(t, transport != nil, true)
+	equal(t, http.RoundTripper(transport) == http.DefaultTransport, false)
+	equal(t, transport.TLSClientConfig == nil, true)
+	equal(t, transport.Proxy != nil, true)
+	equal(t, transport.DialContext != nil, true)
+	equal(t, transport.ForceAttemptHTTP2, true)
+	equal(t, transport.MaxIdleConns, 100)
+	equal(t, transport.IdleConnTimeout, 90*time.Second)
+	equal(t, transport.TLSHandshakeTimeout, 10*time.Second)
+	equal(t, transport.ExpectContinueTimeout, time.Second)
+
+	other, err := runtime.New(baseURL)
+	noError(t, err)
+	equal(t, other.Transport() == transport, false)
+
+	own, err := runtime.New(baseURL, runtime.WithHTTPClient(runtime.NewRecorder()))
+	noError(t, err)
+	equal(t, own.Transport() == nil, true)
+}
+
+func TestAClientIsBuiltWhateverTheDefaultTransportIs(t *testing.T) {
+	var asked atomic.Int32
+	swapped(t, roundTripperFunc(func(*http.Request) (*http.Response, error) {
+		asked.Add(1)
+		return nil, errors.New("the default transport was asked")
+	}))
+	server, last := listener(t, func(writer http.ResponseWriter, _ *http.Request) {
+		writer.WriteHeader(204)
+	})
+
+	client, err := runtime.New(server.URL)
+	noError(t, err)
+	response := send(t, client, get())
+
+	equal(t, response.Status, 204)
+	equal(t, last().target, "/api/fragments")
+	equal(t, asked.Load(), int32(0))
+}
+
+func TestTheClientVerifiesTLSWhateverTheDefaultTransportSkips(t *testing.T) {
+	var reached atomic.Int32
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		reached.Add(1)
+	}))
+	// The server writes a line for each handshake a client gives up on. The test expects one.
+	server.Config.ErrorLog = log.New(io.Discard, "", 0)
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	// The program told net/http's default transport to trust any certificate. The server's is
+	// signed by an authority no system trusts.
+	skipping := &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
+	t.Cleanup(skipping.CloseIdleConnections)
+	swapped(t, skipping)
+
+	// The control: through that transport the handler is reached, so a call that does not reach
+	// it was stopped by the check and by nothing else.
+	answer, err := (&http.Client{Transport: http.DefaultTransport}).Get(server.URL)
+	noError(t, err)
+	noError(t, answer.Body.Close())
+	equal(t, reached.Load(), int32(1))
+
+	client, err := runtime.New(server.URL, runtime.WithToken(token), runtime.WithTimeout(10*time.Second))
+	noError(t, err)
+	_, err = client.Do(context.Background(), get())
+
+	held := failed(t, err, runtime.KindTransport)
+	var unverified *tls.CertificateVerificationError
+	equal(t, errors.As(err, &unverified), true)
+	equal(t, held.Response == nil, true)
+	equal(t, reached.Load(), int32(1))
+	equal(t, err.Error(), "splicewire: the request did not complete")
 }
 
 func TestTheDefaultTransportSendsTheClientsNameAndNoOther(t *testing.T) {

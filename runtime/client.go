@@ -152,14 +152,28 @@ func build(given string, auth authKind, authorize func(http.Header), chosen *set
 // turns that off. It does not follow a redirect: the response is returned as it is, so a token is
 // never sent on to the host a redirect names and a POST is never sent again as a GET.
 //
+// Its transport is the runtime's own, with every setting written here. It is not
+// http.DefaultTransport and not a copy of it, so whatever a program did to that one (put another
+// RoundTripper in its place, or told it to skip verifying TLS) does not reach this client. The
+// settings are the ones net/http documents for its default, with the PHP client's limit on
+// connecting, and no TLS configuration, so the certificate and the host name are checked against
+// the system's roots.
+//
 // It has no time limit of its own. The client puts its limit on each request through the
 // request's context, which reads the same on every Go version: a request that outlives it fails
 // with context.DeadlineExceeded as its cause.
 func defaultHTTPClient() *http.Client {
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.DialContext = (&net.Dialer{Timeout: DefaultConnectTimeout, KeepAlive: 30 * time.Second}).DialContext
+	dialer := &net.Dialer{Timeout: DefaultConnectTimeout, KeepAlive: 30 * time.Second}
 	return &http.Client{
-		Transport: transport,
+		Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			DialContext:           dialer.DialContext,
+			ForceAttemptHTTP2:     true,
+			MaxIdleConns:          100,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ExpectContinueTimeout: 1 * time.Second,
+		},
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -179,16 +193,14 @@ func usable(kind, token, instead string) error {
 }
 
 // checkedBaseURL is the base URL as it is used: surrounding space and trailing slashes removed.
-// No error here repeats the URL, which may hold what the caller should not have put in it.
+// No error here repeats the URL or a part of it, which may hold what the caller should not have
+// put in it. The parser's own error is not passed on for that reason: it quotes what it could not
+// read, a port for one.
 func checkedBaseURL(given string) (string, error) {
 	trimmed := strings.TrimRight(strings.TrimSpace(given), "/")
 	parsed, err := url.Parse(trimmed)
 	if err != nil {
-		var failed *url.Error
-		if errors.As(err, &failed) {
-			err = failed.Err
-		}
-		return "", configError("the base URL is not a URL: %v", err)
+		return "", configError("the base URL is not a URL")
 	}
 	if (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
 		return "", configError("the base URL is not an http or https URL")
@@ -250,7 +262,9 @@ func (c *Client) Do(ctx context.Context, request *Request) (*Response, error) {
 	}
 	outgoing, err := http.NewRequestWithContext(ctx, string(request.Method()), c.baseURL+request.target(), body)
 	if err != nil {
-		return nil, configError("the request could not be built: %v", err)
+		// net/http's error quotes the whole URL, the caller's query values included, so it is not
+		// passed on. The method and the context were checked above, which leaves the URL.
+		return nil, configError("the request could not be built: its path does not make a URL")
 	}
 	outgoing.Header.Set("Accept", "application/json")
 	outgoing.Header.Set("User-Agent", UserAgent)

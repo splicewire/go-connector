@@ -96,10 +96,17 @@ var refused *api.AugmentationErrorDataCfe0392f
 switch {
 case errors.As(err, &refused):
 	fmt.Println("refused:", refused.Code, refused.Detail)
-case errors.As(err, &failure):
+case errors.As(err, &failure) && failure.Response != nil:
 	fmt.Println(failure.Kind, failure.Status(), failure.Response.Text())
+case err != nil:
+	// No response arrived, so there is none to read. The text is safe to log.
+	fmt.Println(err)
 }
 ```
+
+An error holds a response only when one arrived. `Response` is nil for a request that did not
+complete and for a client or an argument that was set up wrongly, so check it, or read the `Kind`,
+before reading the response.
 
 `errors.As` reaches a generated refusal because each one is an error itself. For a request built
 by hand, `request.Refusal(runtime.RefusalOf[T](status, members...))` declares one, and
@@ -115,11 +122,22 @@ only requests it builds itself.
   built. A client with no token is built by leaving `WithToken` out.
 - **Errors.** `Do` returns a `*runtime.Error` for every response outside 200 to 299. Its `Kind` is
   `KindAPI`, which holds the response, or `KindRefusal`, which holds the response and the decoded
-  body of a refusal the request declares. `KindTransport` holds the cause when the request did not
-  complete, so `errors.Is(err, context.DeadlineExceeded)` works. `KindDecode` holds the response
-  when its body could not be read as the type a method returns. `KindConfiguration` says what is
-  wrong with a client or an argument before anything is sent. An error's text never holds a token
-  or a response body.
+  body of a refusal the request declares. `KindTransport` is a request that did not complete: it
+  holds the cause and no response, and `errors.Is(err, context.DeadlineExceeded)` and `errors.As`
+  reach the cause. `KindDecode` holds the response when its body could not be read as the type a
+  method returns. `KindConfiguration` says what is wrong with a client or an argument before
+  anything is sent, and holds no response.
+- **An error's text is safe to log.** This module writes it, whether it is read with `Error()` or
+  printed with `%v`, `%+v`, `%s`, `%q` or `%#v`, which prints the kind and the status alone. It
+  never holds a token, a response body or a value from one, a base URL that was refused or a part
+  of one, or the words of a transport's or a decoder's own error. A request that did not complete
+  says `splicewire: the request did not complete`, with `: it timed out`, `: it was cancelled` or
+  `: the connection was not made` after it when the module can tell, and nothing else. A body
+  that is not the type a method returns says where and names the Go type, as in
+  `data[3] does not decode as api.TagData`. What the text leaves out is on the error for the code
+  that needs it: the cause through `errors.Is`, `errors.As` and `Unwrap`, the body on `Response`.
+  Those are another package's words and the API's, so log them only where a host name or a body
+  may be written down.
 - **Timeouts.** A request may take 180 seconds, with 10 seconds to connect. Change the first with
   `splicewire.WithTimeout(d)`; a limit of nothing is refused. Every call takes a `context.Context`,
   and cancelling it ends the request. The client puts its limit on each request through that
@@ -132,7 +150,11 @@ only requests it builds itself.
   with its `Location` header readable. Following one would send a guest token on to whatever host
   the redirect names, and would send a `POST` again as a `GET`. A client you pass with
   `WithHTTPClient` keeps its own behaviour.
-- **TLS** is verified by the client this module builds, and no setting turns that off.
+- **TLS** is verified by the client this module builds, and no setting turns that off. Its
+  transport is its own, with every setting written in this module. It is not
+  `http.DefaultTransport` and not a copy of it, so a program or a dependency that replaced that
+  one, or told it to skip verification, changes nothing here. It takes a proxy from the
+  environment, as `net/http` does.
 - **The client names itself.** Every request carries `User-Agent: splicewire-go-connector/<version>`,
   which is `runtime.UserAgent`, through your own HTTP client too. Without it a request would carry
   `net/http`'s name, and the API names a sign-in token after the `User-Agent` that asked for it.
@@ -201,7 +223,9 @@ send the default client's bytes to a listener on `127.0.0.1` and read them back.
 
 `go test ./conformance/` runs the wire replay alone: one subtest for each domain and, under it,
 one for each case, each failing with what differs from the request the PHP client sent. Add `-v`
-to see every case by name.
+to see every case by name. A number in a body is compared by what it is worth, exactly: `2`, `2.0`
+and `2e0` are one number, `9007199254740993` is not `9007199254740992.0`, and no number is rounded
+to compare it.
 
 A change to `api/` is a change to its emitter, which has its own proof in
 `splicewire/laravel-beam`: `composer polyglot:go-client -- <this directory>` writes the client for

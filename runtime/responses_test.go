@@ -52,7 +52,7 @@ func TestAMemberOfAnotherTypeIsADecodeErrorThatCarriesTheResponse(t *testing.T) 
 
 	_, err := runtime.Data[fragment](response)
 
-	held := undecodable(t, err, "data: ")
+	held := undecodable(t, err, "data does not decode as runtime_test.fragment")
 	equal(t, held.Response, response)
 	equal(t, held.Status(), 200)
 	equal(t, held.Response.Text(), `{"data":{"id":"f1","count":"three"}}`)
@@ -107,7 +107,7 @@ func TestAListThatDoesNotDecodeIsADecodeError(t *testing.T) {
 	}
 
 	_, err := runtime.DataList[fragment](answered(t, 200, `{"data":[{"id":"f1"},{"id":2}]}`))
-	undecodable(t, err, "data[1]: ")
+	undecodable(t, err, "data[1] does not decode as runtime_test.fragment")
 }
 
 func TestABodyThatIsNotJSONIsADecodeError(t *testing.T) {
@@ -137,7 +137,7 @@ func TestTheWholeBodyCanBeDecoded(t *testing.T) {
 	same(t, list, []string{"a", "b"})
 
 	_, err = runtime.Decode[fragment](answered(t, 200, `["a","b"]`))
-	undecodable(t, err, "cannot unmarshal")
+	undecodable(t, err, "the body does not decode as runtime_test.fragment")
 }
 
 func TestUntypedJSONIsTakenAtADottedPath(t *testing.T) {

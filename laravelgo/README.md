@@ -80,7 +80,9 @@ tags, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsL
 A faked status outside 200 to 299 reaches the client as that response, so a refusal the API
 declares is still the typed refusal. A faked failed connection, and a request the fake refuses
 because nothing answers it, are transport errors with Laravel's error as the cause
-(`errors.Is(err, httpclient.ErrNotFaked)` for the second).
+(`errors.Is(err, httpclient.ErrNotFaked)` for the second). The text of such an error is the
+client's own, `splicewire: the request did not complete`, and repeats none of Laravel's, which
+names the URL.
 
 ## What the transport keeps
 

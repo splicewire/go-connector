@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 )
@@ -56,7 +57,7 @@ func (r *Response) Text() string {
 //
 // A missing or null data member reads as an empty object, so every member of the record is its
 // zero value. A body that is not JSON, or a member of another type than the record declares, is a
-// decode error.
+// decode error. The error names the place and the Go type and nothing of what the body held.
 func Data[T any](r *Response) (T, error) {
 	var record T
 	envelope, err := r.envelope()
@@ -68,7 +69,7 @@ func Data[T any](r *Response) (T, error) {
 	}
 	if err := json.Unmarshal(envelope, &record); err != nil {
 		var none T
-		return none, r.undecodable("data: %v", err)
+		return none, r.undecodable("data does not decode as %s", typeName[T]())
 	}
 	return record, nil
 }
@@ -92,7 +93,7 @@ func DataList[T any](r *Response) ([]T, error) {
 	records := make([]T, len(elements))
 	for index, element := range elements {
 		if err := json.Unmarshal(element, &records[index]); err != nil {
-			return nil, r.undecodable("data[%d]: %v", index, err)
+			return nil, r.undecodable("data[%d] does not decode as %s", index, typeName[T]())
 		}
 	}
 	return records, nil
@@ -107,7 +108,7 @@ func Decode[T any](r *Response) (T, error) {
 	}
 	if err := json.Unmarshal(body, &decoded); err != nil {
 		var none T
-		return none, r.undecodable("%v", err)
+		return none, r.undecodable("the body does not decode as %s", typeName[T]())
 	}
 	return decoded, nil
 }
@@ -162,8 +163,17 @@ func (r *Response) envelope() (json.RawMessage, error) {
 	return data, nil
 }
 
+// undecodable is a decode error. Its message is a place and, where a decoder refused the value, the
+// Go type it was read as. The decoder's own error is never part of it and is not kept as the
+// cause: it quotes what it could not read, a number or a string out of the body. The response is
+// on the error for whoever needs the body.
 func (r *Response) undecodable(format string, args ...any) *Error {
 	return &Error{Kind: KindDecode, Message: fmt.Sprintf(format, args...), Response: r}
+}
+
+// typeName is the name of T as Go writes it, api.Fragment for one.
+func typeName[T any]() string {
+	return reflect.TypeOf((*T)(nil)).Elem().String()
 }
 
 // Found is a value found in a response body, before it is read as what the method returns.

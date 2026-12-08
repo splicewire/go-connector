@@ -15,12 +15,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 	"mime"
 	"mime/multipart"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -723,8 +723,8 @@ func (p piece) String() string {
 	return fmt.Sprintf("%s=%q as the file %q", p.Name, p.Content, *p.Filename)
 }
 
-// same says whether two decoded JSON values are the same: numbers by value, the members of an
-// object in any order.
+// same says whether two decoded JSON values are the same: numbers by value and exactly, the
+// members of an object in any order.
 func same(ours, theirs any) bool {
 	switch theirs := theirs.(type) {
 	case json.Number:
@@ -759,22 +759,70 @@ func same(ours, theirs any) bool {
 	}
 }
 
-// sameNumber says whether two numbers are one: 2 and 2.0 are. Whole numbers are compared whole,
-// so none is rounded on the way.
+// sameNumber says whether two numbers are one number. They are compared by what they are worth,
+// exactly: 2, 2.0 and 2e0 are one number, and 9007199254740993 is not 9007199254740992.0. No
+// number is read as a float64 on the way, so none is rounded. A text that is not a JSON number
+// is the same as nothing.
 func sameNumber(ours, theirs json.Number) bool {
-	if ours, err := strconv.ParseInt(ours.String(), 10, 64); err == nil {
-		if theirs, err := strconv.ParseInt(theirs.String(), 10, 64); err == nil {
-			return ours == theirs
-		}
+	a, readOurs := worth(ours)
+	b, readTheirs := worth(theirs)
+	return readOurs && readTheirs && a.digits.Cmp(b.digits) == 0 && a.exponent.Cmp(b.exponent) == 0
+}
+
+// decimal is what a JSON number is worth: digits × 10^exponent, where digits is a whole number
+// that does not end in a zero. A number has one such pair however it is spelled, and zero is
+// 0 × 10^0 with or without a sign.
+type decimal struct {
+	digits   *big.Int
+	exponent *big.Int
+}
+
+// worth reads a JSON number as a decimal. It moves the point and drops the zeros in the text and
+// only adds to the exponent, so nothing is ever raised to it: a number spelled 1e999999999 costs
+// what its text costs, and no exponent makes this allocate past the length of what was written.
+func worth(number json.Number) (decimal, bool) {
+	text := number.String()
+	if !isNumber(text) {
+		return decimal{}, false
 	}
-	if ours, err := strconv.ParseUint(ours.String(), 10, 64); err == nil {
-		if theirs, err := strconv.ParseUint(theirs.String(), 10, 64); err == nil {
-			return ours == theirs
+
+	negative := strings.HasPrefix(text, "-")
+	text = strings.TrimPrefix(text, "-")
+
+	exponent := new(big.Int)
+	if at := strings.IndexAny(text, "eE"); at >= 0 {
+		if _, ok := exponent.SetString(text[at+1:], 10); !ok {
+			return decimal{}, false
 		}
+		text = text[:at]
 	}
-	a, errOurs := strconv.ParseFloat(ours.String(), 64)
-	b, errTheirs := strconv.ParseFloat(theirs.String(), 64)
-	return errOurs == nil && errTheirs == nil && a == b
+
+	whole, fraction, _ := strings.Cut(text, ".")
+	exponent.Sub(exponent, big.NewInt(int64(len(fraction))))
+	written := strings.TrimLeft(whole+fraction, "0")
+	kept := strings.TrimRight(written, "0")
+	if kept == "" {
+		return decimal{digits: new(big.Int), exponent: new(big.Int)}, true
+	}
+	exponent.Add(exponent, big.NewInt(int64(len(written)-len(kept))))
+
+	digits, ok := new(big.Int).SetString(kept, 10)
+	if !ok {
+		return decimal{}, false
+	}
+	if negative {
+		digits.Neg(digits)
+	}
+	return decimal{digits: digits, exponent: exponent}, true
+}
+
+// isNumber says whether a text is one JSON number and nothing else.
+func isNumber(text string) bool {
+	if text == "" {
+		return false
+	}
+	first, last := text[0], text[len(text)-1]
+	return (first == '-' || (first >= '0' && first <= '9')) && last >= '0' && last <= '9' && json.Valid([]byte(text))
 }
 
 func differs(what, ours, theirs string) string {

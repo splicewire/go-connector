@@ -1,9 +1,11 @@
 package runtime
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"reflect"
 	"strings"
 )
@@ -47,12 +49,20 @@ func (k Kind) String() string {
 //
 // A response outside 200 to 299 is always an error: [KindRefusal] when the request declares a
 // refusal the response matches, [KindAPI] otherwise.
+//
+// The text of an error is written by this package alone and is safe to log. What the text leaves
+// out is in the fields, for the code that needs it: the Response, the Refusal and the Cause. A
+// Response is there only when one arrived, so check it for nil or read the Kind before using it.
 type Error struct {
 	// Kind says which error this is.
 	Kind Kind
-	// Message says what is wrong, for a configuration error and a decode error.
+	// Message says what is wrong, for a configuration error and a decode error. This package
+	// writes it. It is never the text of a transport's or a decoder's error. One message, for an
+	// argument that cannot be written as JSON, ends with the encoder's reason, which is about
+	// the value the caller passed.
 	Message string
-	// Cause is why the request did not complete, for a transport error.
+	// Cause is why the request did not complete, for a transport error. Its text is not part of
+	// the error's text: it is another package's, and may name a host or repeat a URL.
 	Cause error
 	// Response is the response the error came from. A configuration or a transport error has none.
 	Response *Response
@@ -60,13 +70,20 @@ type Error struct {
 	Refusal any
 }
 
-// Error says what went wrong. It never holds a token or a response body.
+// Error says what went wrong, in words this package wrote. It never holds a token, a response
+// body or a value from one, a base URL that was refused or a part of one, or the text of a
+// transport's or a decoder's own error.
+//
+// A transport error says that the request did not complete and, when the cause is one of three
+// this package can tell, which: it timed out, it was cancelled, or the connection was not made.
+// It says nothing more of any other cause. The cause itself is reached with [errors.Is] and
+// [errors.As].
 func (e *Error) Error() string {
 	switch e.Kind {
 	case KindConfiguration:
 		return "splicewire: the client is set up wrongly: " + e.Message
 	case KindTransport:
-		return fmt.Sprintf("splicewire: the request did not complete: %v", e.Cause)
+		return "splicewire: the request did not complete" + why(e.Cause)
 	case KindAPI:
 		return fmt.Sprintf("splicewire: the API answered %d", e.Status())
 	case KindRefusal:
@@ -78,8 +95,55 @@ func (e *Error) Error() string {
 	}
 }
 
-// Unwrap is the cause of a transport error, so [errors.Is] finds a deadline or a cancellation. For
-// a refusal it is the decoded component when that is an error itself, so [errors.As] finds it.
+// GoString is the error as %#v prints it: the kind and the status of the response, 0 when there
+// is none, and nothing else. Status is the method's value and not a field. Without this, %#v
+// would print the fields, the message among them.
+func (e *Error) GoString() string {
+	if e == nil {
+		return "(*runtime.Error)(nil)"
+	}
+	return fmt.Sprintf("&runtime.Error{Kind:%s, Status:%d}", e.Kind.goName(), e.Status())
+}
+
+// goName is the kind as Go source names it.
+func (k Kind) goName() string {
+	switch k {
+	case KindConfiguration:
+		return "runtime.KindConfiguration"
+	case KindTransport:
+		return "runtime.KindTransport"
+	case KindAPI:
+		return "runtime.KindAPI"
+	case KindRefusal:
+		return "runtime.KindRefusal"
+	case KindDecode:
+		return "runtime.KindDecode"
+	default:
+		return fmt.Sprintf("runtime.Kind(%d)", int(k))
+	}
+}
+
+// why is what a transport error says of its cause: one of three things this package can tell, or
+// nothing. The cause's own text is never part of it. A request that ran out of time while it was
+// connecting timed out.
+func why(cause error) string {
+	var timed net.Error
+	var operation *net.OpError
+	switch {
+	case errors.Is(cause, context.DeadlineExceeded), errors.As(cause, &timed) && timed.Timeout():
+		return ": it timed out"
+	case errors.Is(cause, context.Canceled):
+		return ": it was cancelled"
+	case errors.As(cause, &operation) && operation.Op == "dial":
+		return ": the connection was not made"
+	default:
+		return ""
+	}
+}
+
+// Unwrap is the cause of a transport error, so [errors.Is] finds a deadline or a cancellation and
+// [errors.As] finds the error of the package that sent the request. For a refusal it is the
+// decoded component when that is an error itself, so [errors.As] finds it.
 func (e *Error) Unwrap() error {
 	if e.Kind == KindRefusal {
 		if component, ok := e.Refusal.(error); ok {

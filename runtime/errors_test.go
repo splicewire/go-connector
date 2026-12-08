@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"testing"
 
 	"github.com/splicewire/go-connector/runtime"
@@ -165,7 +164,8 @@ func TestARequestThatDidNotCompleteIsATransportErrorWithItsCause(t *testing.T) {
 	equal(t, errors.Is(err, cause), true)
 	equal(t, held.Response == nil, true)
 	equal(t, held.Status(), 0)
-	equal(t, err.Error(), "splicewire: the request did not complete: the line went dead")
+	equal(t, errors.Unwrap(err), cause)
+	equal(t, err.Error(), "splicewire: the request did not complete")
 }
 
 func TestAnHTTPClientThatReturnsNothingIsATransportError(t *testing.T) {
@@ -260,17 +260,16 @@ func TestAnErrorIsReachedThroughWhateverWrapsIt(t *testing.T) {
 	equal(t, ok, false)
 }
 
+// The errors that come from a response. logged_test.go holds the same rule for the other kinds.
 func TestAnErrorNeverHoldsTheTokenOrTheBody(t *testing.T) {
-	secret := `{"code":"stale","detail":"private words"}`
+	body := `{"code":"stale","detail":"` + hidden + `","message":"private words","errors":{}}`
 	for _, err := range []error{
-		refused(t, get(), 500, secret),
-		refused(t, guarded(), 409, secret),
+		refused(t, get(), 500, body),
+		refused(t, get(), 401, hidden),
+		refused(t, guarded(), 409, body),
+		refused(t, guarded(), 422, body),
 	} {
-		for _, printed := range []string{err.Error(), fmt.Sprintf("%v", err), fmt.Sprintf("%s", err)} {
-			if strings.Contains(printed, "private words") || strings.Contains(printed, token) {
-				t.Fatalf("the error prints what it should not: %s", printed)
-			}
-		}
+		silent(t, err, hidden, "private words", "stale", token)
 	}
 }
 

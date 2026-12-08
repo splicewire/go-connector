@@ -101,6 +101,7 @@ func Example_refusal() {
 		"members":        []any{},
 	}))
 	recorder.Answer(runtime.NewResponse(503, []byte("down for a moment")))
+	recorder.Fail(errors.New("the line went dead"))
 
 	client, err := splicewire.New(
 		"https://api.example.test",
@@ -112,7 +113,7 @@ func Example_refusal() {
 		return
 	}
 
-	for range 2 {
+	for range 3 {
 		_, err := client.Compositions.Augmentation(
 			context.Background(),
 			"c1",
@@ -124,13 +125,17 @@ func Example_refusal() {
 		switch {
 		case errors.As(err, &refused):
 			fmt.Println("refused:", refused.Code == api.AugmentationErrorCode1dbbf543BindingAbsent, refused.Detail)
-		case errors.As(err, &failure):
+		case errors.As(err, &failure) && failure.Response != nil:
 			fmt.Println(failure.Kind, failure.Status(), failure.Response.Text())
+		case err != nil:
+			// No response arrived, so there is none to read. The text is safe to log.
+			fmt.Println(err)
 		}
 	}
 	// Output:
 	// refused: true No Arranger is bound for this tenant.
 	// API 503 down for a moment
+	// splicewire: the request did not complete
 }
 
 func ExampleNewGuest() {
