@@ -221,11 +221,12 @@ or the recorder.
 The tests use no network. Most send through a `Recorder`. The ones in `runtime/loopback_test.go`
 send the default client's bytes to a listener on `127.0.0.1` and read them back.
 
-`go test ./conformance/` runs the wire replay alone: one subtest for each domain and, under it,
-one for each case, each failing with what differs from the request the PHP client sent. Add `-v`
-to see every case by name. A number in a body is compared by what it is worth, exactly: `2`, `2.0`
-and `2e0` are one number, `9007199254740993` is not `9007199254740992.0`, and no number is rounded
-to compare it.
+`go test -run TestReplay ./conformance/` runs the wire replay alone: one subtest for each domain
+and, under it, one for each case, each failing with what differs from the request the PHP client
+sent. Add `-v` to see every case by name. Without `-run` the package also runs the tests of the
+replay's own reader and comparison. A number in a body is compared by what it is worth, exactly:
+`2`, `2.0` and `2e0` are one number, `9007199254740993` is not `9007199254740992.0`, and no
+number is rounded to compare it.
 
 A change to `api/` is a change to its emitter, which has its own proof in
 `splicewire/laravel-beam`: `composer polyglot:go-client -- <this directory>` writes the client for

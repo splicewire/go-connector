@@ -128,16 +128,16 @@ on Go 1.22 and on the host's Go, with the replay of the corpus of each API that 
 changes nothing here, and it fails when `conformance/cases/` here is not, byte for byte, the
 corpus `splicewire/laravel-beam` holds for the API committed here.
 
-`go test ./...` also replays the wire corpus (`go test ./conformance/` runs that alone, and `-v`
-names every case). `TestReplay` has a subtest for each domain and, under it, one for each case. It
-calls the case's method with the case's arguments through a `Recorder`, reads the bytes that were
-sent, and fails naming the case with what differs from the request the PHP client sent. It fails
-too for a file of a domain the client does not have, and for a service with no file. A red replay
-means the generated code or the runtime sends something else than the PHP client: fix the emitter
-or the runtime. Never change a case, and never loosen `replay_test.go`, to make one pass. What is
-compared, and what counts as the same, is the table in section 9 of the contract;
-`replay_test.go` implements that table and nothing else, so a change to the comparison is a change
-to the contract first.
+`go test ./...` also replays the wire corpus (`go test -run TestReplay ./conformance/` runs that
+alone, and `-v` names every case). `TestReplay` has a subtest for each domain and, under it, one
+for each case. It calls the case's method with the case's arguments through a `Recorder`, reads
+the bytes that were sent, and fails naming the case with what differs from the request the PHP
+client sent. It fails too for a file of a domain the client does not have, and for a service with
+no file. A red replay means the generated code or the runtime sends something else than the PHP
+client: fix the emitter or the runtime. Never change a case, and never loosen `replay_test.go`,
+to make one pass. What is compared, and what counts as the same, is the table in section 9 of the
+contract; `replay_test.go` implements that table and nothing else, so a change to the comparison
+is a change to the contract first.
 
 A number in a body is compared by what it is worth, exactly, and is never read as a `float64`:
 `2`, `2.0` and `2e0` are one number, and `9007199254740993` is not `9007199254740992.0`.
