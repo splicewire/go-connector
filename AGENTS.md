@@ -109,12 +109,13 @@ All four must pass before a commit:
 export GOTOOLCHAIN=local
 go build ./...
 go vet ./...
-test -z "$(gofmt -l .)"
+unformatted="$(gofmt -l .)" && test -z "$unformatted"
 go test ./...
 ```
 
 `GOTOOLCHAIN=local` keeps Go from downloading a toolchain the host does not have. `gofmt -l .`
-exits 0 whether or not it lists a file, so the check is that it prints nothing. Run
+exits 0 whether or not it lists a file, so the check is that it prints nothing; the assignment
+comes first so that a `gofmt` that fails to run fails the check too. Run
 `go test -race ./...` as well after a change to `client.go` or `recorder.go`.
 
 A change to a helper the generated code calls, or to anything in the root package, also runs the
@@ -194,7 +195,7 @@ cd laravelgo
 export GOTOOLCHAIN=local
 go build ./...
 go vet ./...
-test -z "$(gofmt -l .)"
+unformatted="$(gofmt -l .)" && test -z "$unformatted"
 go test -race ./...
 ```
 

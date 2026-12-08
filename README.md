@@ -209,13 +209,14 @@ All four must pass:
 export GOTOOLCHAIN=local
 go build ./...
 go vet ./...
-test -z "$(gofmt -l .)"
+unformatted="$(gofmt -l .)" && test -z "$unformatted"
 go test ./...
 ```
 
 `GOTOOLCHAIN=local` makes Go use the toolchain that is installed and never download another.
 `gofmt -l .` lists the files it would change and exits 0 either way, so the check is that it
-prints nothing. `go test -race ./...` passes too, and is worth a run after a change to the client
+prints nothing; the assignment comes first so that a `gofmt` that fails to run fails the check too.
+`go test -race ./...` passes too, and is worth a run after a change to the client
 or the recorder.
 
 The tests use no network. Most send through a `Recorder`. The ones in `runtime/loopback_test.go`
