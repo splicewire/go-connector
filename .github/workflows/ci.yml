@@ -1,0 +1,69 @@
+# The commands are the ones under "Prove a change" in README.md and laravelgo/README.md.
+# Nothing here reaches a private repository or needs a secret.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOTOOLCHAIN: local
+  GOWORK: "off"
+
+jobs:
+  client:
+    name: client (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 1.27.4 is the toolchain the module is developed on; 1.22.0 is the minimum go.mod names.
+        go: ["1.27.4", "1.22.0"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: go version
+      - run: go build ./...
+      - run: go vet ./...
+      - name: gofmt -l . prints nothing
+        run: test -z "$(gofmt -l .)"
+      - run: go test ./...
+      - name: the wire replay, by name
+        run: go test -run TestReplay ./conformance/
+
+  laravelgo:
+    name: laravelgo (Go 1.27.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: laravelgo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # Laravel Go's floor, which laravelgo/go.mod names.
+          go-version: "1.27.0"
+          cache: false
+      - run: go version
+      - run: go build ./...
+      - run: go vet ./...
+      - name: gofmt -l . prints nothing
+        run: test -z "$(gofmt -l .)"
+      - run: go test -race ./...
