@@ -10,7 +10,7 @@ Read that contract before changing how a request is built, sent or read:
 | Path | Owner |
 |---|---|
 | `runtime/`, `splicewire.go`, `splicewire_test.go`, `go.mod` | Written by hand. Edit here. |
-| `conformance/replay_test.go`, `conformance/numbers_test.go` | Written by hand. Edit here. |
+| `conformance/replay_test.go`, `conformance/numbers_test.go`, `conformance/corpus_test.go` | Written by hand. Edit here. |
 | `example_test.go`, `examples/` | Written by hand, against the generated services. See below. |
 | `laravelgo/` | Written by hand, a module of its own. See "The Laravel Go package". |
 | `api/`, `conformance/table_test.go`, `MANIFEST.json` | Generated. Never edit by hand. |
@@ -30,6 +30,14 @@ case holding a method's arguments and the request the PHP client put on the wire
 `splicewire/laravel-beam` records it (`composer polyglot:wire-corpus`) and the files here are a
 copy of what it wrote, so a case that looks wrong is corrected there, in the PHP client or in the
 recording, and copied again. `MANIFEST.json` does not list the corpus.
+
+A file also names, under `uncased`, each method no case could be written for. An entry is
+`{method, reason, detail}`: three strings, all there and none `null`, no other key, and a reason
+from the contract's closed list (`pathArgumentType`, `pathValueReserved`, `typeHasNoValue`,
+`requiredCycle`, `emptyRecord`). The replay refuses the whole file for an entry that is anything
+else, because a file with no case passes only when it names a method without one, and `null`
+names none. `parseCorpus` in `replay_test.go` is that reading, and `conformance/corpus_test.go`
+holds what it takes and what it refuses, from bytes written in the test.
 
 The runtime knows no operation. Generated code builds a `*Request` with one helper call per
 argument, hands it to `Client.Do` and reads the `*Response` with `Data`, `DataList`, `Find` or

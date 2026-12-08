@@ -269,12 +269,45 @@ type corpusFile struct {
 	Cases    []wireCase `json:"cases"`
 	// Uncased is the methods no case could be written for, each with its reason. They are not
 	// replayed.
-	Uncased []json.RawMessage `json:"uncased"`
+	Uncased []uncased `json:"uncased"`
 }
 
 func (f *corpusFile) UnmarshalJSON(data []byte) error {
 	type plain corpusFile
 	return object(data, (*plain)(f), []string{"contract", "domain", "cases", "uncased"})
+}
+
+// uncased is a method no case could be written for, and why: the method, the reason and a
+// sentence of detail, all three there and none of them null, and nothing else. An entry that is
+// anything else refuses the file, so a file with no case cannot pass on an entry that names no
+// method.
+type uncased struct {
+	Method string        `json:"method"`
+	Reason uncasedReason `json:"reason"`
+	Detail string        `json:"detail"`
+}
+
+func (u *uncased) UnmarshalJSON(data []byte) error {
+	type plain uncased
+	return object(data, (*plain)(u), []string{"method", "reason", "detail"})
+}
+
+// uncasedReason is why a method has no case. The list is closed: it is the reasons the recorder
+// in splicewire/laravel-beam can give.
+type uncasedReason string
+
+func (r *uncasedReason) UnmarshalJSON(data []byte) error {
+	var text string
+	if err := strict(data, &text); err != nil {
+		return err
+	}
+	switch text {
+	case "pathArgumentType", "pathValueReserved", "typeHasNoValue", "requiredCycle", "emptyRecord":
+		*r = uncasedReason(text)
+		return nil
+	default:
+		return fmt.Errorf("unknown reason `%s`: a method has no case for pathArgumentType, pathValueReserved, typeHasNoValue, requiredCycle or emptyRecord", text)
+	}
 }
 
 // readCorpus reads one file of the corpus. A file that is not one is refused whole.
@@ -286,21 +319,32 @@ func readCorpus(t *testing.T, file, domain string) corpusFile {
 		t.Fatalf("the corpus file %s was not read: %v", file, err)
 	}
 
-	var recorded corpusFile
-	if err := strict(text, &recorded); err != nil {
-		t.Fatalf("%s is not a file of the corpus: %v", file, err)
-	}
-	if recorded.Contract != contract {
-		t.Fatalf("%s is written for another version of the contract", file)
-	}
-	if recorded.Domain != domain {
-		t.Fatalf("%s holds the cases of another domain", file)
-	}
-	if len(recorded.Cases) == 0 && len(recorded.Uncased) == 0 {
-		t.Fatalf("%s has no case and names no method without one, so it proves nothing", file)
+	recorded, err := parseCorpus(text, domain)
+	if err != nil {
+		t.Fatalf("%s %v", file, err)
 	}
 
 	return recorded
+}
+
+// parseCorpus reads the bytes of one file of the corpus, the file of the domain named. Its error
+// says what is wrong with them and begins with the verb, so it reads on from the file's name.
+func parseCorpus(text []byte, domain string) (corpusFile, error) {
+	var recorded corpusFile
+	if err := strict(text, &recorded); err != nil {
+		return corpusFile{}, fmt.Errorf("is not a file of the corpus: %v", err)
+	}
+	if recorded.Contract != contract {
+		return corpusFile{}, errors.New("is written for another version of the contract")
+	}
+	if recorded.Domain != domain {
+		return corpusFile{}, errors.New("holds the cases of another domain")
+	}
+	if len(recorded.Cases) == 0 && len(recorded.Uncased) == 0 {
+		return corpusFile{}, errors.New("has no case and names no method without one, so it proves nothing")
+	}
+
+	return recorded, nil
 }
 
 // wireCase is one recorded call: the method, its arguments, and the request the PHP client put on
