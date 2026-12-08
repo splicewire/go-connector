@@ -1,7 +1,7 @@
 # splicewire/go-connector: the Laravel Go package
 
 The Splicewire API client inside a [Laravel Go](https://laravel.com/go) application. The module is
-`github.com/splicewire/go-connector/laravelgo`.
+`github.com/splicewire/go-connector/splicewirelaravel`.
 
 The client, `splicewire/go-connector`, sends through an HTTP client of its own, and Laravel's HTTP
 fake answers only requests sent with Laravel's HTTP client. This package installs the client in
@@ -22,15 +22,15 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/splicewire/go-connector/api"
-	"github.com/splicewire/go-connector/laravelgo"
+	"github.com/splicewire/go-connector/splicewirelaravel"
 )
 
 var options = laravel.Options{
-	Packages: []laravel.Package{laravelgo.New()},
+	Packages: []laravel.Package{splicewirelaravel.New()},
 }
 
 func tags(r *web.Request) *web.Response {
-	tags, err := laravelgo.From(r).Tags.ListTag(r, api.TagsListTagInput{})
+	tags, err := splicewirelaravel.From(r).Tags.ListTag(r, api.TagsListTagInput{})
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -47,17 +47,17 @@ The package reads three variables from the application's environment. The names 
 | `SPLICEWIRE_TOKEN` | The bearer token. Without one the client sends no token. |
 | `SPLICEWIRE_HTTP_TIMEOUT` | How long a whole request may take, in seconds. 180 unless set. |
 
-`laravelgo.New(func(cfg *laravelgo.Config) { … })` changes what was read: `cfg.BaseURL` and
-`cfg.Timeout` are fields, and `cfg.SetToken(token)` sets the token, where an empty one means none.
-The settings never print their token, with any `fmt` verb, in a log line or as JSON:
-`cfg.HasToken()` says whether one is set. `laravelgo.From` panics when the application did not
-list the package.
+`splicewirelaravel.New(func(cfg *splicewirelaravel.Config) { … })` changes what was read:
+`cfg.BaseURL` and `cfg.Timeout` are fields, and `cfg.SetToken(token)` sets the token, where an empty
+one means none. The settings never print their token, with any `fmt` verb, in a log line or as JSON:
+`cfg.HasToken()` says whether one is set. `splicewirelaravel.From` panics when the application did
+not list the package.
 
 A client built by hand sends the same way. A guest client, for one:
 
 ```go
 guest, err := splicewire.NewGuest(tenantURL, guestToken,
-	splicewire.WithHTTPClient(laravelgo.Transport{}))
+	splicewire.WithHTTPClient(splicewirelaravel.Transport{}))
 ```
 
 ## Test your application without a network
@@ -73,7 +73,7 @@ fake := httpclienttest.New(app).
 	})).
 	PreventStrayRequests()
 
-tags, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
+tags, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
 // …tags holds the faked tag; fake.Sent() holds the request: Method, URL, Header, Body…
 ```
 
@@ -86,7 +86,7 @@ names the URL.
 
 ## What the transport keeps
 
-`laravelgo.Transport` keeps three rules of the client where Laravel's HTTP client would do
+`splicewirelaravel.Transport` keeps three rules of the client where Laravel's HTTP client would do
 otherwise:
 
 - **No redirect is followed.** A 3xx comes back as an API error with its `Location` header

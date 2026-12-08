@@ -1,4 +1,4 @@
-package laravelgo
+package splicewirelaravel
 
 import (
 	"bytes"
@@ -22,7 +22,7 @@ import (
 // [From] returns. A client built by hand takes it the same way:
 //
 //	client, err := splicewire.NewGuest(tenantURL, guestToken,
-//		splicewire.WithHTTPClient(laravelgo.Transport{}))
+//		splicewire.WithHTTPClient(splicewirelaravel.Transport{}))
 //
 // Every call through it needs a context that carries the application: the request a handler
 // received, the context a job, a listener or a command received, or a test client's Context.

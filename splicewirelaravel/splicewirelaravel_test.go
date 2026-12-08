@@ -1,4 +1,4 @@
-package laravelgo_test
+package splicewirelaravel_test
 
 import (
 	"bytes"
@@ -25,8 +25,8 @@ import (
 
 	splicewire "github.com/splicewire/go-connector"
 	"github.com/splicewire/go-connector/api"
-	"github.com/splicewire/go-connector/laravelgo"
 	"github.com/splicewire/go-connector/runtime"
+	"github.com/splicewire/go-connector/splicewirelaravel"
 )
 
 // These tests name services of the API this module is committed for, as example_test.go of the
@@ -50,13 +50,13 @@ func settings(with ...laraveltest.Option) []laraveltest.Option {
 
 // options is an application with the package installed and one route of its own that calls the
 // client.
-func options(configure ...func(cfg *laravelgo.Config)) laravel.Options {
+func options(configure ...func(cfg *splicewirelaravel.Config)) laravel.Options {
 	return laravel.Options{
-		Packages: []laravel.Package{laravelgo.New(configure...)},
+		Packages: []laravel.Package{splicewirelaravel.New(configure...)},
 		Routes: laravel.Routes{
 			Web: func(route *routing.Router, _ *config.Config) {
 				route.Get("/tags", func(r *web.Request) *web.Response {
-					tags, err := laravelgo.From(r).Tags.ListTag(r, api.TagsListTagInput{})
+					tags, err := splicewirelaravel.From(r).Tags.ListTag(r, api.TagsListTagInput{})
 					if err != nil {
 						return web.Fail(err)
 					}
@@ -123,7 +123,7 @@ func TestTheFakeAnswersARead(t *testing.T) {
 		PerPage: runtime.Ptr[int64](50),
 		Filter:  map[string]string{"name": "First"},
 	}
-	tags, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), input)
+	tags, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), input)
 	if err != nil {
 		t.Fatalf("ListTag: %v", err)
 	}
@@ -164,7 +164,7 @@ func TestTheFakeSeesAWrite(t *testing.T) {
 		PreventStrayRequests()
 
 	input := api.ThreadCreateThreadInput{Title: runtime.Ptr("A made-up thread")}
-	thread, err := laravelgo.From(app.Context()).Thread.CreateThread(app.Context(), input)
+	thread, err := splicewirelaravel.From(app.Context()).Thread.CreateThread(app.Context(), input)
 	if err != nil {
 		t.Fatalf("CreateThread: %v", err)
 	}
@@ -198,7 +198,7 @@ func TestTheFakeSeesAnUpload(t *testing.T) {
 		})).
 		PreventStrayRequests()
 
-	_, err := laravelgo.From(app.Context()).Fragments.Attach(app.Context(), api.FragmentsCreateAttachInput{
+	_, err := splicewirelaravel.From(app.Context()).Fragments.Attach(app.Context(), api.FragmentsCreateAttachInput{
 		File: runtime.File{Name: "notes.txt", Content: []byte("made-up notes"), ContentType: "text/plain"},
 	})
 	if err != nil {
@@ -234,7 +234,7 @@ func TestAFakedRefusalIsTheTypedRefusal(t *testing.T) {
 		}).WithStatus(http.StatusUnprocessableEntity)).
 		PreventStrayRequests()
 
-	_, err := laravelgo.From(app.Context()).Compositions.Augmentation(
+	_, err := splicewirelaravel.From(app.Context()).Compositions.Augmentation(
 		app.Context(),
 		"c1",
 		api.CompositionsAugmentationCompositionInput{},
@@ -261,7 +261,7 @@ func TestAFakedFailedConnectionIsATransportError(t *testing.T) {
 		Respond("api.splicewire.test/*", httpclienttest.FailedConnection()).
 		PreventStrayRequests()
 
-	_, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
+	_, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
 
 	var failure *runtime.Error
 	if !errors.As(err, &failure) || failure.Kind != runtime.KindTransport {
@@ -287,7 +287,7 @@ func TestAStrayRequestIsRefusedAndNotSent(t *testing.T) {
 		Respond("another-host.test/*", httpclienttest.Status(http.StatusOK)).
 		PreventStrayRequests()
 
-	_, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
+	_, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
 
 	var failure *runtime.Error
 	if !errors.As(err, &failure) || failure.Kind != runtime.KindTransport {
@@ -309,7 +309,7 @@ func TestARedirectIsNotFollowed(t *testing.T) {
 		Respond("another-host.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
 		PreventStrayRequests()
 
-	_, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
+	_, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
 
 	var failure *runtime.Error
 	if !errors.As(err, &failure) || failure.Kind != runtime.KindAPI || failure.Status() != http.StatusFound {
@@ -336,7 +336,7 @@ func TestARequestIsSentOnceWhateverTheApplicationRetries(t *testing.T) {
 			WithStatus(http.StatusServiceUnavailable)).
 		PreventStrayRequests()
 
-	_, err := laravelgo.From(app.Context()).Thread.CreateThread(app.Context(), api.ThreadCreateThreadInput{
+	_, err := splicewirelaravel.From(app.Context()).Thread.CreateThread(app.Context(), api.ThreadCreateThreadInput{
 		Title: runtime.Ptr("A made-up thread"),
 	})
 
@@ -369,7 +369,7 @@ func TestARouteOfTheApplicationUsesTheClient(t *testing.T) {
 }
 
 func TestAConfigureFunctionChangesTheSettings(t *testing.T) {
-	changed := options(func(cfg *laravelgo.Config) {
+	changed := options(func(cfg *splicewirelaravel.Config) {
 		cfg.BaseURL = "https://tenant.splicewire.test"
 		cfg.SetToken("")
 	})
@@ -378,7 +378,7 @@ func TestAConfigureFunctionChangesTheSettings(t *testing.T) {
 		Respond("tenant.splicewire.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
 		PreventStrayRequests()
 
-	if _, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
+	if _, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
 		t.Fatalf("ListTag: %v", err)
 	}
 
@@ -400,7 +400,7 @@ func TestAGuestClientBuiltByHandSendsThroughTheFake(t *testing.T) {
 	guest, err := splicewire.NewGuest(
 		"https://acme.splicewire.test",
 		"made-up-guest-token",
-		splicewire.WithHTTPClient(laravelgo.Transport{}),
+		splicewire.WithHTTPClient(splicewirelaravel.Transport{}),
 	)
 	if err != nil {
 		t.Fatalf("NewGuest: %v", err)
@@ -465,11 +465,11 @@ func TestARequestReachesAListenerThroughLaravelsHTTPClient(t *testing.T) {
 	}))
 	defer server.Close()
 
-	local := options(func(cfg *laravelgo.Config) { cfg.BaseURL = server.URL })
+	local := options(func(cfg *splicewirelaravel.Config) { cfg.BaseURL = server.URL })
 	app := laraveltest.New(t, local, settings()...)
 
 	input := api.ThreadCreateThreadInput{Title: runtime.Ptr("A made-up thread")}
-	thread, err := laravelgo.From(app.Context()).Thread.CreateThread(app.Context(), input)
+	thread, err := splicewirelaravel.From(app.Context()).Thread.CreateThread(app.Context(), input)
 	if err != nil {
 		t.Fatalf("CreateThread: %v", err)
 	}
@@ -510,14 +510,14 @@ func TestARequestThatOutlivesItsLimitFails(t *testing.T) {
 	defer server.Close()
 	defer close(release)
 
-	slow := options(func(cfg *laravelgo.Config) {
+	slow := options(func(cfg *splicewirelaravel.Config) {
 		cfg.BaseURL = server.URL
 		cfg.Timeout = 50 * time.Millisecond
 	})
 	app := laraveltest.New(t, slow, settings()...)
 
 	started := time.Now()
-	_, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
+	_, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{})
 
 	var failure *runtime.Error
 	if !errors.As(err, &failure) || failure.Kind != runtime.KindTransport {
@@ -538,7 +538,7 @@ func TestARequestThatOutlivesItsLimitFails(t *testing.T) {
 func TestTheApplicationRefusesToStartWithoutABaseURL(t *testing.T) {
 	_, err := laravel.New(laravel.Options{
 		Env:      config.NewEnv(map[string]string{"APP_ENV": "testing"}),
-		Packages: []laravel.Package{laravelgo.New()},
+		Packages: []laravel.Package{splicewirelaravel.New()},
 	})
 	if err == nil || !strings.Contains(err.Error(), "SPLICEWIRE_BASE_URL is not set") {
 		t.Errorf("got %v, want the error that names SPLICEWIRE_BASE_URL", err)
@@ -551,9 +551,9 @@ func TestTheApplicationDoesNotRepeatABaseURLItRefuses(t *testing.T) {
 			"APP_ENV":             "testing",
 			"SPLICEWIRE_BASE_URL": "https://api.splicewire.test:hunter2",
 		}),
-		Packages: []laravel.Package{laravelgo.New()},
+		Packages: []laravel.Package{splicewirelaravel.New()},
 	})
-	if err == nil || !strings.Contains(err.Error(), "laravelgo: splicewire: the client is set up wrongly: the base URL is not a URL") {
+	if err == nil || !strings.Contains(err.Error(), "splicewirelaravel: splicewire: the client is set up wrongly: the base URL is not a URL") {
 		t.Fatalf("got %v, want the client's refusal of the base URL", err)
 	}
 	if strings.Contains(err.Error(), "hunter2") {
@@ -568,7 +568,7 @@ func TestTheApplicationRefusesToStartWithALimitOfNothing(t *testing.T) {
 			"SPLICEWIRE_BASE_URL":     baseURL,
 			"SPLICEWIRE_HTTP_TIMEOUT": "0",
 		}),
-		Packages: []laravel.Package{laravelgo.New()},
+		Packages: []laravel.Package{splicewirelaravel.New()},
 	})
 	if err == nil || !strings.Contains(err.Error(), "SPLICEWIRE_HTTP_TIMEOUT must be longer than nothing") {
 		t.Errorf("got %v, want the error that names SPLICEWIRE_HTTP_TIMEOUT", err)
@@ -578,8 +578,8 @@ func TestTheApplicationRefusesToStartWithALimitOfNothing(t *testing.T) {
 // The settings reach the application's own code, in the function it gives New. Nothing it does
 // with them there may print the token.
 func TestTheSettingsDoNotPrintTheirToken(t *testing.T) {
-	var seen laravelgo.Config
-	app := laraveltest.New(t, options(func(cfg *laravelgo.Config) { seen = *cfg }), settings()...)
+	var seen splicewirelaravel.Config
+	app := laraveltest.New(t, options(func(cfg *splicewirelaravel.Config) { seen = *cfg }), settings()...)
 	_ = app
 
 	if !seen.HasToken() {
@@ -587,13 +587,13 @@ func TestTheSettingsDoNotPrintTheirToken(t *testing.T) {
 	}
 	type holder struct {
 		name string
-		cfg  laravelgo.Config
-		at   *laravelgo.Config
+		cfg  splicewirelaravel.Config
+		at   *splicewirelaravel.Config
 	}
 	held := holder{name: "held", cfg: seen, at: &seen}
 	printed := []string{}
 	for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x"} {
-		for _, value := range []any{seen, &seen, held, &held, []laravelgo.Config{seen}, map[string]any{"cfg": seen}} {
+		for _, value := range []any{seen, &seen, held, &held, []splicewirelaravel.Config{seen}, map[string]any{"cfg": seen}} {
 			printed = append(printed, fmt.Sprintf(verb, value))
 		}
 	}
@@ -632,13 +632,13 @@ func TestTheSettingsDoNotPrintTheirToken(t *testing.T) {
 }
 
 func TestAConfigureFunctionSetsTheToken(t *testing.T) {
-	changed := options(func(cfg *laravelgo.Config) { cfg.SetToken("another-made-up-token") })
+	changed := options(func(cfg *splicewirelaravel.Config) { cfg.SetToken("another-made-up-token") })
 	app := laraveltest.New(t, changed, settings()...)
 	fake := httpclienttest.New(app).
 		Respond("api.splicewire.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
 		PreventStrayRequests()
 
-	if _, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
+	if _, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
 		t.Fatalf("ListTag: %v", err)
 	}
 
@@ -655,7 +655,7 @@ func TestARequestThroughTheFakeCarriesTheClientsName(t *testing.T) {
 		Respond("api.splicewire.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
 		PreventStrayRequests()
 
-	if _, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
+	if _, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
 		t.Fatalf("ListTag: %v", err)
 	}
 
@@ -677,7 +677,7 @@ func TestTheClientsNameIsSentInPlaceOfTheApplications(t *testing.T) {
 		fake := httpclienttest.New(app).
 			Respond("api.splicewire.test/*", httpclienttest.JSON(map[string]any{"data": []any{}})).
 			PreventStrayRequests()
-		if _, err := laravelgo.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
+		if _, err := splicewirelaravel.From(app.Context()).Tags.ListTag(app.Context(), api.TagsListTagInput{}); err != nil {
 			t.Fatalf("ListTag: %v", err)
 		}
 

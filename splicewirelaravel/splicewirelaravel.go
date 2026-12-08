@@ -1,11 +1,11 @@
-// Package laravelgo installs the Splicewire API client in a Laravel Go application.
+// Package splicewirelaravel installs the Splicewire API client in a Laravel Go application.
 //
 // List the package in the application's laravel.Options, and read the client from the request or
 // from any other context that carries the application:
 //
-//	Packages: []laravel.Package{laravelgo.New()},
+//	Packages: []laravel.Package{splicewirelaravel.New()},
 //
-//	tags, err := laravelgo.From(r).Tags.ListTag(r, api.TagsListTagInput{})
+//	tags, err := splicewirelaravel.From(r).Tags.ListTag(r, api.TagsListTagInput{})
 //
 // The client sends through the application's HTTP client ([Transport]), so a test answers its
 // requests with httpclienttest and nothing reaches the network. A client on its own HTTP client
@@ -15,7 +15,7 @@
 // library. It is written against go.laravel.com v0.2.0, the version its go.mod names. Laravel Go
 // is a beta that says its API may change before 1.0, so a later version is proved by running
 // this module's tests against it.
-package laravelgo
+package splicewirelaravel
 
 import (
 	"context"
@@ -101,10 +101,10 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	}
 
 	if cfg.BaseURL == "" {
-		return errors.New("laravelgo: SPLICEWIRE_BASE_URL is not set")
+		return errors.New("splicewirelaravel: SPLICEWIRE_BASE_URL is not set")
 	}
 	if cfg.Timeout <= 0 {
-		return errors.New("laravelgo: SPLICEWIRE_HTTP_TIMEOUT must be longer than nothing")
+		return errors.New("splicewirelaravel: SPLICEWIRE_HTTP_TIMEOUT must be longer than nothing")
 	}
 
 	options := []splicewire.Option{splicewire.WithHTTPClient(Transport{Timeout: cfg.Timeout})}
@@ -114,7 +114,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 
 	client, err := splicewire.New(cfg.BaseURL, options...)
 	if err != nil {
-		return fmt.Errorf("laravelgo: %w", err)
+		return fmt.Errorf("splicewirelaravel: %w", err)
 	}
 	p.client = client
 

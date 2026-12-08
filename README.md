@@ -205,11 +205,11 @@ both.
 
 ## In a Laravel Go application
 
-`laravelgo/` is a module of its own, `github.com/splicewire/go-connector/laravelgo`. It installs
-the client in a Laravel Go application and sends its requests through the application's HTTP
-client, which is what lets the application's tests answer them with Laravel's HTTP fake. A client
-on its own HTTP client is one that fake does not see. `laravelgo/README.md` says how to use it and
-what it keeps of the rules above.
+`splicewirelaravel/` is a module of its own, `github.com/splicewire/go-connector/splicewirelaravel`.
+It installs the client in a Laravel Go application and sends its requests through the application's
+HTTP client, which is what lets the application's tests answer them with Laravel's HTTP fake. A
+client on its own HTTP client is one that fake does not see. `splicewirelaravel/README.md` says how
+to use it and what it keeps of the rules above.
 
 ## Prove a change
 
@@ -244,9 +244,9 @@ A change to `api/` is a change to its emitter, which has its own proof in
 three APIs into copies of this module, runs the four checks on each, on both Go versions, and
 replays the corpus of each API that has one.
 
-None of these commands builds or tests `laravelgo/`, because `./...` stops at a directory with a
-`go.mod` of its own. After a change there, or to `splicewire.go` or the runtime's client, run the
-same four in `laravelgo/` on Go 1.27 or later.
+None of these commands builds or tests `splicewirelaravel/`, because `./...` stops at a directory
+with a `go.mod` of its own. After a change there, or to `splicewire.go` or the runtime's client, run
+the same four in `splicewirelaravel/` on Go 1.27 or later.
 
 ## Prove it against a server
 
@@ -278,4 +278,4 @@ generated methods it calls without a failed build.
 Go 1.22 or later, the version `go.mod` names. The module is built and tested on Go 1.22 and on
 the current Go. It uses the standard library and nothing else.
 
-`laravelgo/` is the one part with needs of its own: Go 1.27 and `go.laravel.com` v0.2.0.
+`splicewirelaravel/` is the one part with needs of its own: Go 1.27 and `go.laravel.com` v0.2.0.

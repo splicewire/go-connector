@@ -12,7 +12,7 @@ Read that contract before changing how a request is built, sent or read:
 | `runtime/`, `splicewire.go`, `splicewire_test.go`, `go.mod` | Written by hand. Edit here. |
 | `conformance/replay_test.go`, `conformance/numbers_test.go`, `conformance/corpus_test.go` | Written by hand. Edit here. |
 | `example_test.go`, `examples/` | Written by hand, against the generated services. See below. |
-| `laravelgo/` | Written by hand, a module of its own. See "The Laravel Go package". |
+| `splicewirelaravel/` | Written by hand, a module of its own. See "The Laravel Go package". |
 | `api/`, `conformance/table_test.go`, `MANIFEST.json` | Generated. Never edit by hand. |
 | `conformance/cases/` | Recorded from the PHP client. Never edit by hand. |
 
@@ -56,7 +56,7 @@ compiling: change `example_test.go` and the README's examples together, and keep
 ## Rules of this runtime
 
 - **The standard library only.** `go.mod` has no `require` line and never gains one. What needs
-  another module is a module of its own, as `laravelgo/` is.
+  another module is a module of its own, as `splicewirelaravel/` is.
 - **The floor is Go 1.22**, the `go` line of `go.mod`. A feature of a later Go fails the build on
   1.22, so run the tests there too before a commit that uses something new:
   `GOTOOLCHAIN=go1.22.12 go test ./...` fetches that toolchain once. Do not lean on how a later
@@ -158,14 +158,14 @@ example and the README together.
 
 ## The Laravel Go package
 
-`laravelgo/` installs the client in a Laravel Go application and sends through the application's
-HTTP client, so that `httpclienttest` answers the client's requests in a test. It is a module of
-its own (`laravelgo/go.mod`: Go 1.27, requiring `go.laravel.com`) so that the root module keeps
-its floor and its empty `require`. Nothing in the root module imports it.
+`splicewirelaravel/` installs the client in a Laravel Go application and sends through the
+application's HTTP client, so that `httpclienttest` answers the client's requests in a test. It is a
+module of its own (`splicewirelaravel/go.mod`: Go 1.27, requiring `go.laravel.com`) so that the root
+module keeps its floor and its empty `require`. Nothing in the root module imports it.
 
 - **The pin is `go.laravel.com v0.2.0`.** Laravel Go is a beta. Moving the pin is a change the
   module's tests prove. The version is named in `go.mod`, in the package comment of
-  `laravelgo.go` and in `laravelgo/README.md`: change the three together.
+  `splicewirelaravel.go` and in `splicewirelaravel/README.md`: change the three together.
 - **The `replace` line names the root module** (`=> ../`), so the package is always built with
   the client beside it. It goes when the root module has a tagged version to require. That is
   publishing, and it is not done from here.
@@ -191,7 +191,7 @@ Prove a change there, or a change to what it uses from the root module (`splicew
 or later:
 
 ```bash
-cd laravelgo
+cd splicewirelaravel
 export GOTOOLCHAIN=local
 go build ./...
 go vet ./...

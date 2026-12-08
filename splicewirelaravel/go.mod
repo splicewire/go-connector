@@ -1,4 +1,4 @@
-module github.com/splicewire/go-connector/laravelgo
+module github.com/splicewire/go-connector/splicewirelaravel
 
 go 1.27
 
