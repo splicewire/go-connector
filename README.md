@@ -191,6 +191,31 @@ A change to `api/` is a change to its emitter, which has its own proof in
 three APIs into copies of this module, runs the four checks on each, on both Go versions, and
 replays the corpus of each API that has one.
 
+## Prove it against a server
+
+`examples/liveproof` is the one program here that calls a server. It signs in, makes a thread,
+reads it three ways, deletes it, makes a composition, and is refused with the one refusal type
+the committed API declares:
+
+```bash
+SPLICEWIRE_BASE_URL=http://acme.example.localhost:8000 \
+SPLICEWIRE_EMAIL=someone@example.test \
+SPLICEWIRE_PASSWORD=... \
+go run ./examples/liveproof
+```
+
+Run it against a fresh install or a worktree host, never a site that holds real data: the
+composition it makes stays, because the client has no method that deletes one. The account has to
+be an admin of the tenant at that host, and the tenant must have no Arranger bound, which is how a
+fresh install starts.
+
+It prints one line for each step and never the token or a response body. It exits 1 at the first
+step that does not hold and 2 when a variable is missing; `go run` exits 1 for both, so build the
+program to read the status. The top of `examples/liveproof/main.go` says the rest.
+
+No test runs it. `go build ./...` and `go vet ./...` compile it, so it cannot fall behind the
+generated methods it calls without a failed build.
+
 ## Requirements
 
 Go 1.22 or later, the version `go.mod` names. The module is built and tested on Go 1.22 and on

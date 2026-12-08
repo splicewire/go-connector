@@ -11,7 +11,7 @@ Read that contract before changing how a request is built, sent or read:
 |---|---|
 | `runtime/`, `splicewire.go`, `splicewire_test.go`, `go.mod` | Written by hand. Edit here. |
 | `conformance/replay_test.go` | Written by hand. Edit here. |
-| `example_test.go` | Written by hand, against the generated services. See below. |
+| `example_test.go`, `examples/` | Written by hand, against the generated services. See below. |
 | `api/`, `conformance/table_test.go`, `MANIFEST.json` | Generated. Never edit by hand. |
 | `conformance/cases/` | Recorded from the PHP client. Never edit by hand. |
 
@@ -37,9 +37,11 @@ renaming or removing one breaks every generated file.
 
 The root package is where the two halves meet. `splicewire.go` builds the generated client and
 names no service, so it holds for any API the emitter writes: beam's proof builds it against
-three. `example_test.go` is the one hand-written file that names services, of the API committed
-here. When a regenerated `api/` renames or drops one of them, that file stops compiling: change it
-and the README's examples together.
+three. `example_test.go` and the programs of `examples/` are the hand-written files that name
+services, of the API committed here, and that proof leaves both out of its copies for the other
+two. When a regenerated `api/` renames or drops a service or a method they call, they stop
+compiling: change `example_test.go` and the README's examples together, and keep
+`examples/liveproof/main.go` making the steps its top comment lists.
 
 ## Rules of this runtime
 
@@ -103,9 +105,14 @@ compared, and what counts as the same, is the table in section 9 of the contract
 to the contract first.
 
 Tests never use the network. Send through `Recorder`, or through a listener on `127.0.0.1` as
-`runtime/loopback_test.go` does. Each rule of the contract has a test named for the rule; a new
-rule gets one. `example_test.go` and `runtime/example_test.go` hold the README's examples as
-programs `go test` runs: change an example and the README together.
+`runtime/loopback_test.go` does. `examples/liveproof` is the one program here that calls a server.
+It is run by hand against a fresh install or a worktree host, never by a test and never against a
+site that holds real data: it signs in, and the composition it makes stays. It prints neither the
+token nor a response body; keep it that way.
+
+Each rule of the contract has a test named for the rule; a new rule gets one. `example_test.go`
+and `runtime/example_test.go` hold the README's examples as programs `go test` runs: change an
+example and the README together.
 
 ## Vendored family-package conventions
 
