@@ -223,13 +223,13 @@ func run(ctx context.Context, baseURL, email, password string) error {
 		return errors.New("read an augmentation run: the call succeeded, so this tenant has an " +
 			"Arranger bound and this server cannot show the declared refusal")
 	}
-	var refusal *api.AugmentationErrorDataCfe0392f
+	var refusal *api.AugmentationErrorData833de8e7
 	if !errors.As(err, &failure) || failure.Kind != runtime.KindRefusal || !errors.As(err, &refusal) {
 		return failed("read an augmentation run", err)
 	}
-	if failure.Status() != 422 || refusal.Code != api.AugmentationErrorCode1dbbf543BindingAbsent {
+	if failure.Status() != 422 || refusal.Code != api.AugmentationErrorCode3be7cd69BindingAbsent {
 		return fmt.Errorf("read an augmentation run: expected status 422 and the code %s, got %d and %q",
-			api.AugmentationErrorCode1dbbf543BindingAbsent, failure.Status(), refusal.Code)
+			api.AugmentationErrorCode3be7cd69BindingAbsent, failure.Status(), refusal.Code)
 	}
 	fmt.Printf("refused   GET    /splice/tower/compositions/%s/augmentation -> %s error as %T, status %d, code %s\n",
 		id, failure.Kind, refusal, failure.Status(), refusal.Code)

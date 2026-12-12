@@ -25,24 +25,24 @@ const (
 	NotationFormatCompMidi NotationFormat = "comp_midi"
 )
 
-// AugmentationErrorCode1dbbf543 is a value the API names. One it has added since passes through as it is.
-type AugmentationErrorCode1dbbf543 string
+// AugmentationErrorCode3be7cd69 is a value the API names. One it has added since passes through as it is.
+type AugmentationErrorCode3be7cd69 string
 
-// The values of AugmentationErrorCode1dbbf543 the API names.
+// The values of AugmentationErrorCode3be7cd69 the API names.
 const (
-	AugmentationErrorCode1dbbf543BindingAbsent             AugmentationErrorCode1dbbf543 = "binding_absent"
-	AugmentationErrorCode1dbbf543BindingInactive           AugmentationErrorCode1dbbf543 = "binding_inactive"
-	AugmentationErrorCode1dbbf543BudgetExceeded            AugmentationErrorCode1dbbf543 = "budget_exceeded"
-	AugmentationErrorCode1dbbf543Stale                     AugmentationErrorCode1dbbf543 = "stale"
-	AugmentationErrorCode1dbbf543BindingChanged            AugmentationErrorCode1dbbf543 = "binding_changed"
-	AugmentationErrorCode1dbbf543BindingStale              AugmentationErrorCode1dbbf543 = "binding_stale"
-	AugmentationErrorCode1dbbf543ArrangerRefused           AugmentationErrorCode1dbbf543 = "arranger_refused"
-	AugmentationErrorCode1dbbf543ArrangerRejectedSignature AugmentationErrorCode1dbbf543 = "arranger_rejected_signature"
-	AugmentationErrorCode1dbbf543ArrangerInvalidResult     AugmentationErrorCode1dbbf543 = "arranger_invalid_result"
-	AugmentationErrorCode1dbbf543ArrangerUnreachable       AugmentationErrorCode1dbbf543 = "arranger_unreachable"
-	AugmentationErrorCode1dbbf543StageFailed               AugmentationErrorCode1dbbf543 = "stage_failed"
-	AugmentationErrorCode1dbbf543MandatoryVerdict          AugmentationErrorCode1dbbf543 = "mandatory_verdict"
-	AugmentationErrorCode1dbbf543TimedOut                  AugmentationErrorCode1dbbf543 = "timed_out"
+	AugmentationErrorCode3be7cd69BindingAbsent             AugmentationErrorCode3be7cd69 = "binding_absent"
+	AugmentationErrorCode3be7cd69BindingInactive           AugmentationErrorCode3be7cd69 = "binding_inactive"
+	AugmentationErrorCode3be7cd69BudgetExceeded            AugmentationErrorCode3be7cd69 = "budget_exceeded"
+	AugmentationErrorCode3be7cd69Stale                     AugmentationErrorCode3be7cd69 = "stale"
+	AugmentationErrorCode3be7cd69BindingChanged            AugmentationErrorCode3be7cd69 = "binding_changed"
+	AugmentationErrorCode3be7cd69BindingStale              AugmentationErrorCode3be7cd69 = "binding_stale"
+	AugmentationErrorCode3be7cd69ArrangerRefused           AugmentationErrorCode3be7cd69 = "arranger_refused"
+	AugmentationErrorCode3be7cd69ArrangerRejectedSignature AugmentationErrorCode3be7cd69 = "arranger_rejected_signature"
+	AugmentationErrorCode3be7cd69ArrangerInvalidResult     AugmentationErrorCode3be7cd69 = "arranger_invalid_result"
+	AugmentationErrorCode3be7cd69ArrangerUnreachable       AugmentationErrorCode3be7cd69 = "arranger_unreachable"
+	AugmentationErrorCode3be7cd69StageFailed               AugmentationErrorCode3be7cd69 = "stage_failed"
+	AugmentationErrorCode3be7cd69MandatoryVerdict          AugmentationErrorCode3be7cd69 = "mandatory_verdict"
+	AugmentationErrorCode3be7cd69TimedOut                  AugmentationErrorCode3be7cd69 = "timed_out"
 )
 
 // AugmentationRunState is a value the API names. One it has added since passes through as it is.
@@ -56,24 +56,24 @@ const (
 	AugmentationRunStateFailed    AugmentationRunState = "failed"
 )
 
-// AugmentationErrorCode9888f52d is a value the API names. One it has added since passes through as it is.
-type AugmentationErrorCode9888f52d string
+// AugmentationErrorCode5e173b11 is a value the API names. One it has added since passes through as it is.
+type AugmentationErrorCode5e173b11 string
 
-// The values of AugmentationErrorCode9888f52d the API names.
+// The values of AugmentationErrorCode5e173b11 the API names.
 const (
-	AugmentationErrorCode9888f52dBindingAbsent             AugmentationErrorCode9888f52d = "binding_absent"
-	AugmentationErrorCode9888f52dBindingInactive           AugmentationErrorCode9888f52d = "binding_inactive"
-	AugmentationErrorCode9888f52dBudgetExceeded            AugmentationErrorCode9888f52d = "budget_exceeded"
-	AugmentationErrorCode9888f52dStale                     AugmentationErrorCode9888f52d = "stale"
-	AugmentationErrorCode9888f52dBindingChanged            AugmentationErrorCode9888f52d = "binding_changed"
-	AugmentationErrorCode9888f52dBindingStale              AugmentationErrorCode9888f52d = "binding_stale"
-	AugmentationErrorCode9888f52dArrangerRefused           AugmentationErrorCode9888f52d = "arranger_refused"
-	AugmentationErrorCode9888f52dArrangerRejectedSignature AugmentationErrorCode9888f52d = "arranger_rejected_signature"
-	AugmentationErrorCode9888f52dArrangerInvalidResult     AugmentationErrorCode9888f52d = "arranger_invalid_result"
-	AugmentationErrorCode9888f52dArrangerUnreachable       AugmentationErrorCode9888f52d = "arranger_unreachable"
-	AugmentationErrorCode9888f52dStageFailed               AugmentationErrorCode9888f52d = "stage_failed"
-	AugmentationErrorCode9888f52dMandatoryVerdict          AugmentationErrorCode9888f52d = "mandatory_verdict"
-	AugmentationErrorCode9888f52dTimedOut                  AugmentationErrorCode9888f52d = "timed_out"
+	AugmentationErrorCode5e173b11BindingAbsent             AugmentationErrorCode5e173b11 = "binding_absent"
+	AugmentationErrorCode5e173b11BindingInactive           AugmentationErrorCode5e173b11 = "binding_inactive"
+	AugmentationErrorCode5e173b11BudgetExceeded            AugmentationErrorCode5e173b11 = "budget_exceeded"
+	AugmentationErrorCode5e173b11Stale                     AugmentationErrorCode5e173b11 = "stale"
+	AugmentationErrorCode5e173b11BindingChanged            AugmentationErrorCode5e173b11 = "binding_changed"
+	AugmentationErrorCode5e173b11BindingStale              AugmentationErrorCode5e173b11 = "binding_stale"
+	AugmentationErrorCode5e173b11ArrangerRefused           AugmentationErrorCode5e173b11 = "arranger_refused"
+	AugmentationErrorCode5e173b11ArrangerRejectedSignature AugmentationErrorCode5e173b11 = "arranger_rejected_signature"
+	AugmentationErrorCode5e173b11ArrangerInvalidResult     AugmentationErrorCode5e173b11 = "arranger_invalid_result"
+	AugmentationErrorCode5e173b11ArrangerUnreachable       AugmentationErrorCode5e173b11 = "arranger_unreachable"
+	AugmentationErrorCode5e173b11StageFailed               AugmentationErrorCode5e173b11 = "stage_failed"
+	AugmentationErrorCode5e173b11MandatoryVerdict          AugmentationErrorCode5e173b11 = "mandatory_verdict"
+	AugmentationErrorCode5e173b11TimedOut                  AugmentationErrorCode5e173b11 = "timed_out"
 )
 
 // RuleSourceStatus is a value the API names. One it has added since passes through as it is.

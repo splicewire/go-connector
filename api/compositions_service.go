@@ -336,7 +336,7 @@ func CompositionsAugmentCompositionRequest(id string, input CompositionsAugmentC
 	runtime.PathArg(request, "id", id)
 	request.Member("brief", input.Brief)
 	runtime.QueryOpt(request, "async", input.Async)
-	request.Refusal(runtime.RefusalOf[AugmentationErrorDataCfe0392f](422, "code", "detail", "stage", "attempts", "refusal_reason", "members"))
+	request.Refusal(runtime.RefusalOf[AugmentationErrorData833de8e7](422, "code", "detail", "stage", "attempts", "refusal_reason", "members"))
 	return request
 }
 
@@ -354,6 +354,6 @@ func CompositionsAugmentationCompositionRequest(id string, input CompositionsAug
 	runtime.PathArg(request, "id", id)
 	runtime.QueryOpt(request, "brief_digest", input.BriefDigest)
 	runtime.QueryOpt(request, "binding_revision", input.BindingRevision)
-	request.Refusal(runtime.RefusalOf[AugmentationErrorDataCfe0392f](422, "code", "detail", "stage", "attempts", "refusal_reason", "members"))
+	request.Refusal(runtime.RefusalOf[AugmentationErrorData833de8e7](422, "code", "detail", "stage", "attempts", "refusal_reason", "members"))
 	return request
 }

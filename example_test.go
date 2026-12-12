@@ -121,10 +121,10 @@ func Example_refusal() {
 		)
 
 		var failure *runtime.Error
-		var refused *api.AugmentationErrorDataCfe0392f
+		var refused *api.AugmentationErrorData833de8e7
 		switch {
 		case errors.As(err, &refused):
-			fmt.Println("refused:", refused.Code == api.AugmentationErrorCode1dbbf543BindingAbsent, refused.Detail)
+			fmt.Println("refused:", refused.Code == api.AugmentationErrorCode3be7cd69BindingAbsent, refused.Detail)
 		case errors.As(err, &failure) && failure.Response != nil:
 			fmt.Println(failure.Kind, failure.Status(), failure.Response.Text())
 		case err != nil:

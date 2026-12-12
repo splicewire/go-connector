@@ -186,14 +186,14 @@ type NotationRunData struct {
 	At *string `json:"at,omitempty"`
 }
 
-type MusicKey89aceb95 struct {
+type MusicKeyB56a19a9 struct {
 	// Note name: "C", "G", "Eb", "F#".
 	Tonic string `json:"tonic"`
 	// "major" or "minor".
 	Mode *string `json:"mode,omitempty"`
 }
 
-type MelodyNote0fe95cab struct {
+type MelodyNoteF273b735 struct {
 	// Absolute MIDI pitch 0–127 (middle C = 60).
 	Pitch int64 `json:"pitch"`
 	// Beat offset from section start; 0.5 = mid-beat-1.
@@ -202,14 +202,14 @@ type MelodyNote0fe95cab struct {
 	Duration float64 `json:"duration"`
 }
 
-type ChordChange8bf9fa4c struct {
+type ChordChange89419f68 struct {
 	// The chord symbol, as authored: "Bb", "Dm7", "C/E".
 	Symbol string `json:"symbol"`
 	// Beat offset from the section start where this chord starts to sound; 0.0 = the first downbeat. Negative only in section 0, for a chord sounding in the pickup (down to -pickup).
 	Start float64 `json:"start"`
 }
 
-type MusicSection9ad5990b struct {
+type MusicSectionC47fca3e struct {
 	// INTRO | VERSE | CHORUS | BRIDGE | OUTRO | INSTRUMENTAL — drives density/velocity.
 	Tag string `json:"tag"`
 	// Chord symbols, one per bar: ["C","Am","F","G"]. Bar count = array length.
@@ -217,26 +217,26 @@ type MusicSection9ad5990b struct {
 	// Which parts play: drums|bass|keys|pad|lead|vocal. Empty = Arranger default (all).
 	Roles []string `json:"roles,omitempty"`
 	// Optional real melodic line (beat-relative). Omit → Arranger derives one (MelodyWriter).
-	Melody []MelodyNote0fe95cab `json:"melody,omitempty"`
+	Melody []MelodyNoteF273b735 `json:"melody,omitempty"`
 	// Optional. Overrides the song tempo from this section onward.
 	Tempo *int64 `json:"tempo,omitempty"`
 	// Optional. Overrides the song meter from this section onward, e.g. "6/8".
 	Meter *string `json:"meter,omitempty"`
 	// Optional sub-bar harmony: each chord with its start in beats from the section start, in increasing order. chords[i] must equal the change sounding at bar i downbeat. Omit → one chord per bar.
-	Changes []ChordChange8bf9fa4c `json:"changes,omitempty"`
+	Changes []ChordChange89419f68 `json:"changes,omitempty"`
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
-func (r MusicSection9ad5990b) MarshalJSON() ([]byte, error) {
-	type record MusicSection9ad5990b
+func (r MusicSectionC47fca3e) MarshalJSON() ([]byte, error) {
+	type record MusicSectionC47fca3e
 	if r.Chords == nil {
 		r.Chords = []string{}
 	}
 	sent := struct {
 		record
 		Roles   *[]string              `json:"roles,omitempty"`
-		Melody  *[]MelodyNote0fe95cab  `json:"melody,omitempty"`
-		Changes *[]ChordChange8bf9fa4c `json:"changes,omitempty"`
+		Melody  *[]MelodyNoteF273b735  `json:"melody,omitempty"`
+		Changes *[]ChordChange89419f68 `json:"changes,omitempty"`
 	}{record: record(r)}
 	if r.Roles != nil {
 		sent.Roles = &r.Roles
@@ -250,15 +250,15 @@ func (r MusicSection9ad5990b) MarshalJSON() ([]byte, error) {
 	return runtime.Encode(sent)
 }
 
-type Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498 struct {
-	Key MusicKey89aceb95 `json:"key"`
+type Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea684c509da struct {
+	Key MusicKeyB56a19a9 `json:"key"`
 	// Ordered musical form; each section is N bars = N chords.
-	Sections []MusicSection9ad5990b `json:"sections"`
+	Sections []MusicSectionC47fca3e `json:"sections"`
 	// Default quarter-note tempo. The Arranger no longer infers from occasion. A section may override.
 	Tempo *int64 `json:"tempo,omitempty"`
 	// Default time signature, e.g. "4/4", "3/4", "6/8". A section may override.
 	Meter *string `json:"meter,omitempty"`
-	// Named vibe biasing density/tempo (Arranger Feel::fromArray).
+	// Optional named vibe, e.g. "anthemic", "laid-back". Read as the one-shot bank descriptor and as the generative render's vendor style tags; omit → each reader's default.
 	Feel *string `json:"feel,omitempty"`
 	// Optional performance-pin for byte-reproducible render. Omit → content-hash default. The LLM never invents a seed.
 	Seed *int64 `json:"seed,omitempty"`
@@ -267,10 +267,10 @@ type Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
-func (r Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498) MarshalJSON() ([]byte, error) {
-	type record Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498
+func (r Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea684c509da) MarshalJSON() ([]byte, error) {
+	type record Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea684c509da
 	if r.Sections == nil {
-		r.Sections = []MusicSection9ad5990b{}
+		r.Sections = []MusicSectionC47fca3e{}
 	}
 	return runtime.Encode(record(r))
 }
@@ -301,7 +301,7 @@ func (r AugmentationMixData) MarshalJSON() ([]byte, error) {
 
 type AugmentationBriefData struct {
 	// The music to realise (music/intent v2), inline.
-	Intent Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea6Ca3b4498 `json:"intent"`
+	Intent Schema2e14068b9286503d0c6cbfa16fc2814d35bb3e108f9d3f6b0733e4a88fd05ea684c509da `json:"intent"`
 	// Passes the loop may run, 1 to 3.
 	MaxIterations int64 `json:"max_iterations"`
 	// Optional per-instrument gain and pan overrides; absent keeps the mix defaults.
@@ -315,9 +315,9 @@ type AugmentationDispatchData struct {
 	Queued bool `json:"queued"`
 }
 
-type AugmentationErrorDataCfe0392f struct {
+type AugmentationErrorData833de8e7 struct {
 	// The failure, from the closed augmentation code set.
-	Code AugmentationErrorCode1dbbf543 `json:"code"`
+	Code AugmentationErrorCode3be7cd69 `json:"code"`
 	// What happened, for a person; budget_exceeded carries the computed worst case and the job timeout.
 	Detail string `json:"detail"`
 	// On stage_failed only: music.loop.enrich | oneshot | sample | mix | measure.
@@ -331,8 +331,8 @@ type AugmentationErrorDataCfe0392f struct {
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
-func (r AugmentationErrorDataCfe0392f) MarshalJSON() ([]byte, error) {
-	type record AugmentationErrorDataCfe0392f
+func (r AugmentationErrorData833de8e7) MarshalJSON() ([]byte, error) {
+	type record AugmentationErrorData833de8e7
 	if r.Members == nil {
 		r.Members = []json.RawMessage{}
 	}
@@ -340,8 +340,8 @@ func (r AugmentationErrorDataCfe0392f) MarshalJSON() ([]byte, error) {
 }
 
 // Error says which refusal this is. Its fields hold what the API said.
-func (r *AugmentationErrorDataCfe0392f) Error() string {
-	return "splicewire: the request was refused (AugmentationErrorDataCfe0392f)"
+func (r *AugmentationErrorData833de8e7) Error() string {
+	return "splicewire: the request was refused (AugmentationErrorData833de8e7)"
 }
 
 type AugmentationTakeData struct {
@@ -442,9 +442,9 @@ func (r AugmentationResultData) MarshalJSON() ([]byte, error) {
 	return runtime.Encode(record(r))
 }
 
-type AugmentationErrorData323f0619 struct {
+type AugmentationErrorDataBd9648aa struct {
 	// The failure, from the closed augmentation code set.
-	Code AugmentationErrorCode9888f52d `json:"code"`
+	Code AugmentationErrorCode5e173b11 `json:"code"`
 	// What happened, for a person; budget_exceeded carries the computed worst case and the job timeout.
 	Detail string `json:"detail"`
 	// On stage_failed only: music.loop.enrich | oneshot | sample | mix | measure.
@@ -458,8 +458,8 @@ type AugmentationErrorData323f0619 struct {
 }
 
 // MarshalJSON writes an unset required list or map as empty and leaves out an unset optional one.
-func (r AugmentationErrorData323f0619) MarshalJSON() ([]byte, error) {
-	type record AugmentationErrorData323f0619
+func (r AugmentationErrorDataBd9648aa) MarshalJSON() ([]byte, error) {
+	type record AugmentationErrorDataBd9648aa
 	if r.Members == nil {
 		r.Members = []json.RawMessage{}
 	}
@@ -478,7 +478,7 @@ type AugmentationRunData struct {
 	// Present exactly when completed.
 	Result *AugmentationResultData `json:"result,omitempty"`
 	// The named failure; present exactly when failed.
-	Error_ *AugmentationErrorData323f0619 `json:"error,omitempty"`
+	Error_ *AugmentationErrorDataBd9648aa `json:"error,omitempty"`
 	// ISO-8601 time the state was written; null when none.
 	At *string `json:"at,omitempty"`
 }
@@ -1025,7 +1025,7 @@ type TranscriptionStageData struct {
 	Version string `json:"version"`
 }
 
-type MusicKey0965e818 struct {
+type MusicKeyD4e658cb struct {
 	// Note name: "C", "G", "Eb", "F#".
 	Tonic string `json:"tonic"`
 	// "major" or "minor".
@@ -1039,7 +1039,7 @@ type TempoPriorData struct {
 	Source TempoPriorSource `json:"source"`
 }
 
-type ChordChange83e2503c struct {
+type ChordChange161060bf struct {
 	// The chord symbol, as authored: "Bb", "Dm7", "C/E".
 	Symbol string `json:"symbol"`
 	// Beat offset from the section start where this chord starts to sound; 0.0 = the first downbeat. Negative only in section 0, for a chord sounding in the pickup (down to -pickup).
@@ -1091,7 +1091,7 @@ func (r DraftBarData) MarshalJSON() ([]byte, error) {
 }
 
 type ChartDraftData struct {
-	Key MusicKey0965e818 `json:"key"`
+	Key MusicKeyD4e658cb `json:"key"`
 	// The tempo the draft measured. Never the tempo prior.
 	TempoBpm float64 `json:"tempo_bpm"`
 	// The prior the draft was transcribed under, with its source; null when there was none.
@@ -1103,7 +1103,7 @@ type ChartDraftData struct {
 	// How clearly the chosen downbeat phase beat the next one.
 	DownbeatMargin float64 `json:"downbeat_margin"`
 	// In the draft coordinate: start in beats from draft bar 0's downbeat; pickup changes are negative.
-	Changes []ChordChange83e2503c `json:"changes"`
+	Changes []ChordChange161060bf `json:"changes"`
 	// Confidence beside the changes, aligned by index.
 	ChangeMeta []DraftChangeMetaData `json:"change_meta"`
 	Bars       []DraftBarData        `json:"bars"`
@@ -1115,7 +1115,7 @@ type ChartDraftData struct {
 func (r ChartDraftData) MarshalJSON() ([]byte, error) {
 	type record ChartDraftData
 	if r.Changes == nil {
-		r.Changes = []ChordChange83e2503c{}
+		r.Changes = []ChordChange161060bf{}
 	}
 	if r.ChangeMeta == nil {
 		r.ChangeMeta = []DraftChangeMetaData{}

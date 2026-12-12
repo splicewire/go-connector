@@ -102,7 +102,7 @@ arrives decoded, as the record the API names for it:
 _, err := client.Compositions.Augmentation(ctx, id, api.CompositionsAugmentationCompositionInput{})
 
 var failure *runtime.Error
-var refused *api.AugmentationErrorDataCfe0392f
+var refused *api.AugmentationErrorData833de8e7
 switch {
 case errors.As(err, &refused):
 	fmt.Println("refused:", refused.Code, refused.Detail)
